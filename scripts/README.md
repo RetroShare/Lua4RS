@@ -40,8 +40,12 @@ location) as JSON to the identities in `SEND_TO`, so late or duplicate mails
 do no harm. Lists from identities in `ACCEPT_FROM` are applied: missing
 friends are added and, with `REMOVE_FRIENDS = true`, friends the partner
 removed are removed. Processed sync mails are moved to the trash; other mail
-is not touched. Partners silent for `SILENT_AFTER` (3 days) count as offline
-and only get a list once per `PROBE_SECONDS` (a week).
+is not touched. A list is sent when the friend list changed and at least once
+a day, but never while the previous one to that partner still waits in the
+outbox: a partner that is offline for weeks finds one mail, and gets it as soon
+as it is back. Each list also names the newest list the sender got from its
+recipient, so the log can warn about a partner that confirms our mail but does
+not process it. Both nodes need the same version (protocol 2).
 
 1. Set `SEND_AS`, `SEND_TO` and `ACCEPT_FROM` to real identity ids. With the
    placeholders nothing is sent and every incoming list is ignored.
