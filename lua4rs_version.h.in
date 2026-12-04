@@ -1,0 +1,7 @@
+// Generated from lua4rs_version.h.in by qmake (Lua4RS.pro).
+// Lua4RS version, change it here.
+#define LUA4RS_MAJOR 1
+#define LUA4RS_MINOR 0
+#define LUA4RS_BUILD 0
+// First 7 hex digits of the git commit, 0 if unknown.
+#define LUA4RS_COMMIT 0x$$LUA4RS_COMMIT

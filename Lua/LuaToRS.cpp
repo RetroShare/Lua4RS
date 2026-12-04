@@ -3,6 +3,7 @@
 #include "helper.h"
 
 #include <retroshare/rsinit.h>
+#include <retroshare/rsplugin.h>
 
 extern "C" {
 #include <lua.h>
@@ -132,6 +133,29 @@ extern "C" {
         lua_setfield(L, -2, "gui");
         lua_pushstring(L, RsInit::libRetroShareVersion());
         lua_setfield(L, -2, "lib");
+        return 1;
+    }
+
+    // rs.plugins() -> array of {name, version, revision} of the loaded plugins
+    int rs_plugins(lua_State* L)
+    {
+        lua_newtable(L);
+        int n = 0;
+        for(int i = 0; i < rsPlugins->nbPlugins(); ++i)
+        {
+            const RsPlugin* plugin = rsPlugins->plugin(i);
+            if(!plugin) continue; // disabled or failed to load
+            int major = 0, minor = 0, build = 0, revision = 0;
+            plugin->getPluginVersion(major, minor, build, revision);
+            lua_createtable(L, 0, 3);
+            lua_pushstring(L, plugin->getPluginName().c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushfstring(L, "%d.%d.%d", major, minor, build);
+            lua_setfield(L, -2, "version");
+            lua_pushinteger(L, revision);
+            lua_setfield(L, -2, "revision");
+            lua_rawseti(L, -2, ++n);
+        }
         return 1;
     }
 }

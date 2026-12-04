@@ -7,6 +7,17 @@ QT += network
 # Qt 5.11 or later, Qt 6
 QT += widgets
 
+# Version with git commit (lua4rs_version.h). A new commit or pull reruns qmake,
+# and the header is only rewritten if it changes.
+exists($$PWD/.git) {
+    LUA4RS_COMMIT = $$system(git -C $$shell_quote($$PWD) rev-parse HEAD)
+    LUA4RS_COMMIT = $$str_member($$LUA4RS_COMMIT, 0, 6)
+    exists($$PWD/.git/logs/HEAD): QMAKE_INTERNAL_INCLUDED_FILES += $$PWD/.git/logs/HEAD
+}
+isEmpty(LUA4RS_COMMIT): LUA4RS_COMMIT = 0
+QMAKE_SUBSTITUTES += lua4rs_version.h.in
+INCLUDEPATH += $$OUT_PWD
+
 # Lua 5.4 or 5.5, see lua.pri (MSYS2: Lua comes from the toolchain dirs)
 include(lua.pri)
 

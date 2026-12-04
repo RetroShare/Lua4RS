@@ -37,6 +37,7 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 | `rs.print("message")` | read | prints to output |
 | `rs.luaFolder()` | read | path to Lua4RS folder |
 | `rs.version()` | read | returns the versions of the running RetroShare: gui and lib (libretroshare), with git commit if the build has it |
+| `rs.plugins()` | read | returns the loaded plugins: name, version and revision. Plugins may report any revision; for Lua4RS it is the git commit: string.format("%07x", revision) |
 
 ### peers
 

@@ -5,8 +5,7 @@
 #include <QMessageBox>
 #include <QIcon>
 
-#include <retroshare/rsversion.h>
-
+#include "lua4rs_version.h"
 #include "gui/Lua4RSConfig.h"
 #include "Lua4RSNotify.h"
 #include "Lua4RSPlugin.h"
@@ -75,10 +74,10 @@ p3Config *Lua4RSPlugin::p3_config() const
 
 void Lua4RSPlugin::getPluginVersion(int &major, int &minor, int &build, int &svn_rev) const
 {
-    major = RS_MAJOR_VERSION;
-    minor = RS_MINOR_VERSION;
-    build = RS_MINI_VERSION;
-    svn_rev = 0;
+    major = LUA4RS_MAJOR;
+    minor = LUA4RS_MINOR;
+    build = LUA4RS_BUILD;
+    svn_rev = LUA4RS_COMMIT; // back to the commit: printf("%07x")
 }
 
 void Lua4RSPlugin::setInterfaces(RsPlugInInterfaces &interfaces)

@@ -152,6 +152,9 @@ const std::vector<LuaBinding> kBindings = {
     { "rs", "luaFolder()",              R, rs_luaFolder, QT_TRANSLATE_NOOP("LuaBindings", "path to Lua4RS folder") },
     { "rs", "version()",                R, rs_version,
       QT_TRANSLATE_NOOP("LuaBindings", "returns the versions of the running RetroShare: gui and lib (libretroshare), with git commit if the build has it") },
+    { "rs", "plugins()",                R, rs_plugins,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the loaded plugins: name, version and revision. Plugins may report any revision; "
+          "for Lua4RS it is the git commit: string.format(\"%07x\", revision)") },
 
     { "peers", "getOwnId()",                  R, peers_getOwnId,       QT_TRANSLATE_NOOP("LuaBindings", "returns own SSL id (peer id)") },
     { "peers", "getOnlineList()",             R, peers_getOnlineList,  QT_TRANSLATE_NOOP("LuaBindings", "returns list of online friends (SSL id)") },

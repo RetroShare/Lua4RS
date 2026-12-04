@@ -18,6 +18,7 @@
 # Qt-es
 
 /.qmake.cache
+/lua4rs_version.h
 /.qmake.stash
 *.pro.user
 *.pro.user.*
