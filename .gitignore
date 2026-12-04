@@ -41,6 +41,7 @@ object_script.Lua4RS.Release
 
 # local planning notes (for now)
 /CLAUDE.md
+/.claude/
 
 # local editor settings
 /.vscode/
