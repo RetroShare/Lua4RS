@@ -12,6 +12,10 @@
 -- git commit as revision (see rs.plugins).
 local PLUGINS = {
     ["Lua4RS"] = "RetroShare/Lua4RS",
+    ["RetroGames"] = "defnax/retroGames",
+    ["RetroGit"] = "defnax/retroGit",
+    ["RsWiki"] = "defnax/RsWiki",
+    ["RetroChess"] = "RetroShare/RetroChess",
 }
 
 local API = "https://api.github.com/repos/"
