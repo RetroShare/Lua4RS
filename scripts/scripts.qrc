@@ -6,6 +6,7 @@
         <file alias="autoPermissions.lua">ready/autoPermissions.lua</file>
         <file alias="buryTheDead.lua">ready/buryTheDead.lua</file>
         <file alias="syncFriends.lua">ready/syncFriends.lua</file>
+        <file alias="updateCheck.lua">ready/updateCheck.lua</file>
     </qresource>
     <qresource prefix="/lua4rs/scripts/examples">
         <file alias="chatBot.lua">examples/chatBot.lua</file>

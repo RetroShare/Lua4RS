@@ -1,5 +1,8 @@
 #include "LuaToRS.h"
 #include "interface/L4RInterface.h"
+#include "helper.h"
+
+#include <retroshare/rsinit.h>
 
 extern "C" {
 #include <lua.h>
@@ -118,6 +121,17 @@ extern "C" {
     int rs_luaFolder(lua_State *L)
     {
         lua_pushstring(L, L4R::L4RConfig->getCore()->getPath().c_str());
+        return 1;
+    }
+
+    // rs.version() -> {gui, lib}, both of the running RetroShare
+    int rs_version(lua_State* L)
+    {
+        lua_createtable(L, 0, 2);
+        lua_pushstring(L, guiVersion().c_str());
+        lua_setfield(L, -2, "gui");
+        lua_pushstring(L, RsInit::libRetroShareVersion());
+        lua_setfield(L, -2, "lib");
         return 1;
     }
 }

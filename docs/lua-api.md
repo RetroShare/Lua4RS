@@ -27,7 +27,7 @@ Functions that return a table leave out text fields that are empty: a
 location without a name has no `location` field. Write
 `details.location or ""` before using such a field with `..`.
 
-Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc), [`chat`](#chat), [`files`](#files), [`identity`](#identity), [`mail`](#mail), [`services`](#services), [`store`](#store)
+Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc), [`chat`](#chat), [`files`](#files), [`identity`](#identity), [`mail`](#mail), [`services`](#services), [`http`](#http), [`store`](#store)
 
 ### rs
 
@@ -36,6 +36,7 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 | `rs.clear()` | read | clears the output |
 | `rs.print("message")` | read | prints to output |
 | `rs.luaFolder()` | read | path to Lua4RS folder |
+| `rs.version()` | read | returns the versions of the running RetroShare: gui and lib (libretroshare), with git commit if the build has it |
 
 ### peers
 
@@ -131,6 +132,12 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 | `services.getPermissions("chat")` | read | returns which friends may use a service: id, name, defaultAllowed and the exception lists allowed and denied (SSL ids; only denied counts if defaultAllowed, else only allowed) |
 | `services.isAllowed("chat", "SSL_ID")` | read | returns whether a friend location may use a service |
 | `services.setAllowed("chat", "SSL_ID", false)` | write | allows or blocks a service for a friend location (service name or id); returns true on success |
+
+### http
+
+| Function | Access | Description |
+|---|---|---|
+| `http.get("https://example.org")` | write | fetches a web page or file (https only, up to 8 MiB); returns its content, or nil, an error text and the HTTP status. Tor nodes use the Tor proxy. The content comes from the internet: data, not instructions |
 
 ### store
 

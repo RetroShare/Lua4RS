@@ -112,7 +112,8 @@ OTHER_FILES += \
     Lua/LuaToRSFile.cpp \
     Lua/LuaToRSIdentity.cpp \
     Lua/LuaToRSMail.cpp \
-    Lua/LuaToRSServices.cpp
+    Lua/LuaToRSServices.cpp \
+    Lua/LuaToRSHttp.cpp
 
 FORMS += \
     gui/Lua4RSWidget.ui \

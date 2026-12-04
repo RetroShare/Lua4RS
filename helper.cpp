@@ -2,6 +2,8 @@
 #include <QString>
 #include <QTextDocument>
 
+#include "rshare.h" // includes windows.h: keep it out of LuaCore.cpp
+
 void replaceAll(std::string &str, const std::string &from, const std::string &to)
 {
     if(from.empty())
@@ -27,4 +29,9 @@ std::string &stripHTMLTags(std::string &s)
     s = string.toStdString();
 
     return s;
+}
+
+std::string guiVersion()
+{
+    return RsApplication::retroshareVersion().toStdString();
 }

@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QNetworkAccessManager>
+#include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QTimer>
@@ -311,44 +312,11 @@ int call(lua_State* L)
     if(!connection(L, path, request, timeout, error)) return failure(L, error);
     request.setRawHeader("Accept", "application/json");
     const QByteArray body = serialize(payload);
-    QByteArray response;
-    int status = 0;
-    timeout = LuaExecutionGuard::remainingMilliseconds(timeout);
-    const auto cancel = LuaExecutionGuard::cancellationFlag();
-    // A private event loop keeps synchronous Lua calls from re-entering the GUI.
-    std::thread worker([&]() {
-        QNetworkAccessManager manager;
-        QNetworkReply* reply = manager.post(request, body);
-        QEventLoop loop;
-        QTimer timer;
-        timer.setSingleShot(true);
-        QTimer cancellationTimer;
-        if(cancel)
-        {
-            QObject::connect(&cancellationTimer, &QTimer::timeout, [&]() {
-                if(cancel->load()) { error = "JSON API request cancelled"; reply->abort(); }
-            });
-            cancellationTimer.start(50);
-        }
-        QObject::connect(&timer, &QTimer::timeout, [&]() { error = "JSON API request timed out"; reply->abort(); });
-        QObject::connect(reply, &QNetworkReply::readyRead, [&]() {
-            response += reply->readAll();
-            if(response.size() > 8 * 1024 * 1024) { error = "JSON API response exceeds 8 MiB"; reply->abort(); }
-        });
-        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-        timer.start(timeout);
-        loop.exec();
-        status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        response += reply->readAll();
-        if(error.isEmpty() && (status < 200 || status >= 300))
-            error = status ? QString("JSON API returned HTTP %1").arg(status) : "JSON API connection failed: " + reply->errorString();
-        if(error.isEmpty() && reply->error() != QNetworkReply::NoError) error = reply->errorString();
-        delete reply;
-    });
-    worker.join();
-    if(!error.isEmpty()) return failure(L, error, status);
+    const LuaHttpResponse response = luaHttpRequest(request, &body, timeout, "JSON API");
+    const int status = response.status;
+    if(!response.error.isEmpty()) return failure(L, response.error, status);
     QJsonValue value;
-    if(!parse(response, value, error)) return failure(L, error, status);
+    if(!parse(response.body, value, error)) return failure(L, error, status);
     fromJson(L, value);
     lua_pushnil(L);
     lua_pushinteger(L, status);
@@ -437,6 +405,49 @@ int subscribe(lua_State* L)
     lua_pushinteger(L, status);
     return 3;
 }
+}
+
+LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray* post, int timeout,
+                               const QString& label, const QNetworkProxy* proxy)
+{
+    LuaHttpResponse result;
+    timeout = LuaExecutionGuard::remainingMilliseconds(timeout);
+    const auto cancel = LuaExecutionGuard::cancellationFlag();
+    // A private event loop keeps synchronous Lua calls from re-entering the GUI.
+    std::thread worker([&]() {
+        QString& error = result.error;
+        QNetworkAccessManager manager;
+        if(proxy) manager.setProxy(*proxy);
+        QNetworkReply* reply = post ? manager.post(request, *post) : manager.get(request);
+        QEventLoop loop;
+        QTimer timer;
+        timer.setSingleShot(true);
+        QTimer cancellationTimer;
+        if(cancel)
+        {
+            QObject::connect(&cancellationTimer, &QTimer::timeout, [&]() {
+                if(cancel->load()) { error = label + " request cancelled"; reply->abort(); }
+            });
+            cancellationTimer.start(50);
+        }
+        QObject::connect(&timer, &QTimer::timeout, [&]() { error = label + " request timed out"; reply->abort(); });
+        QObject::connect(reply, &QNetworkReply::readyRead, [&]() {
+            result.body += reply->readAll();
+            if(result.body.size() > 8 * 1024 * 1024) { error = label + " response exceeds 8 MiB"; reply->abort(); }
+        });
+        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        timer.start(timeout);
+        loop.exec();
+        result.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        result.body += reply->readAll();
+        if(error.isEmpty() && (result.status < 200 || result.status >= 300))
+            error = result.status ? QString("%1 returned HTTP %2").arg(label).arg(result.status)
+                                  : label + " connection failed: " + reply->errorString();
+        if(error.isEmpty() && reply->error() != QNetworkReply::NoError) error = reply->errorString();
+        delete reply;
+    });
+    worker.join();
+    return result;
 }
 
 bool luaToJson(lua_State* L, int index, QJsonValue& value, QString& error)

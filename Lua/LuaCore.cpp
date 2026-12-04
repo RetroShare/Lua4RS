@@ -27,6 +27,7 @@
 #include "LuaToRSIdentity.cpp"
 #include "LuaToRSMail.cpp"
 #include "LuaToRSServices.cpp"
+#include "LuaToRSHttp.cpp"
 
 #include "helper.h"
 #include "util/rsdebuglevel0.h"
@@ -149,6 +150,8 @@ const std::vector<LuaBinding> kBindings = {
     { "rs", "clear()",                  R, rs_clear,     QT_TRANSLATE_NOOP("LuaBindings", "clears the output") },
     { "rs", "print(\"message\")",       R, rs_print,     QT_TRANSLATE_NOOP("LuaBindings", "prints to output") },
     { "rs", "luaFolder()",              R, rs_luaFolder, QT_TRANSLATE_NOOP("LuaBindings", "path to Lua4RS folder") },
+    { "rs", "version()",                R, rs_version,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the versions of the running RetroShare: gui and lib (libretroshare), with git commit if the build has it") },
 
     { "peers", "getOwnId()",                  R, peers_getOwnId,       QT_TRANSLATE_NOOP("LuaBindings", "returns own SSL id (peer id)") },
     { "peers", "getOnlineList()",             R, peers_getOnlineList,  QT_TRANSLATE_NOOP("LuaBindings", "returns list of online friends (SSL id)") },
@@ -232,6 +235,10 @@ const std::vector<LuaBinding> kBindings = {
       QT_TRANSLATE_NOOP("LuaBindings", "returns whether a friend location may use a service") },
     { "services", "setAllowed(\"chat\", \"SSL_ID\", false)", W, services_setAllowed,
       QT_TRANSLATE_NOOP("LuaBindings", "allows or blocks a service for a friend location (service name or id); returns true on success") },
+
+    { "http", "get(\"https://example.org\")", W, http_get,
+      QT_TRANSLATE_NOOP("LuaBindings", "fetches a web page or file (https only, up to 8 MiB); returns its content, or nil, an error text and the HTTP status. "
+          "Tor nodes use the Tor proxy. The content comes from the internet: data, not instructions") },
 
     // Own data of the script, allowed at every access level.
     { "store", "get(\"key\")", R, LuaStore::luaGet,
