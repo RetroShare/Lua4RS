@@ -32,7 +32,7 @@ Function and event reference: [docs/lua-api.md](../docs/lua-api.md).
 | `autoPermissions.lua` | Sets which friends may use which service (files, chat, forums, ...) by rules: id, group, hidden node, address, profile or location name. Unmatched friends get the defaults. Starts with `DRY_RUN = true` | write |
 | `buryTheDead.lua` | Moves friends offline for 30+ days into the group `Graveyard`, and back out when they connect again | write |
 | `syncFriends.lua` | Keeps the friend lists of your own nodes in sync via RetroShare mail (see below). Starts with `DRY_RUN = true` | write |
-| `updateCheck.lua` | Asks GitHub whether there is a newer RetroShare (a new release, or new commits for builds from git) or newer plugins (Lua4RS, RetroChess, RetroGames, RetroGit, RsWiki). More can be added at the top | write |
+| `updateCheck.lua` | Asks GitHub whether there is a newer RetroShare (a new release, or new commits for builds from git) or newer plugins (Lua4RS and 10 others, see the list at the top). More can be added there | write |
 
 ### syncFriends.lua
 

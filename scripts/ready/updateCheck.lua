@@ -11,11 +11,17 @@
 -- Plugins to check: name -> GitHub repository. Only for plugins that report their
 -- git commit as revision (see rs.plugins).
 local PLUGINS = {
+    ["Backgammon"] = "defnax/backgammon",
+    ["Discord Bridge"] = "defnax/discord",
+    ["FriendMap"] = "RetroShare/FriendsMap",
     ["Lua4RS"] = "RetroShare/Lua4RS",
+    ["QtPaint"] = "RetroShare/QtPaint",
+    ["Remote Desktop"] = "defnax/RemoteDesktop",
+    ["RetroAI"] = "defnax/RetroAI",
+    ["RetroChess"] = "RetroShare/RetroChess",
     ["RetroGames"] = "defnax/retroGames",
     ["RetroGit"] = "defnax/retroGit",
     ["RsWiki"] = "defnax/RsWiki",
-    ["RetroChess"] = "RetroShare/RetroChess",
 }
 
 local API = "https://api.github.com/repos/"
