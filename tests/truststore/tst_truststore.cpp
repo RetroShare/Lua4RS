@@ -53,11 +53,16 @@ void hashRule()
     CHECK(!s.status("b.lua", "print(1)").approvedAt.isValid());
 }
 
-void guiCreateIsTrusted()
+void guiCreateIsWrite()
 {
     LuaTrustStore s;
     s.guiSaved("new0.lua", "", "mine.lua", "print('mine')", true);
-    CHECK(s.effective("mine.lua", "print('mine')") == LuaTrust::Trusted);
+    CHECK(s.status("mine.lua", "print('mine')").state == State::Approved);
+    CHECK(s.effective("mine.lua", "print('mine')") == LuaTrust::SandboxWrite);
+    // trusted only by an explicit approval, kept by later edits in the GUI
+    s.approve("mine.lua", "print('mine')", LuaTrust::Trusted);
+    s.guiSaved("mine.lua", "print('mine')", "mine.lua", "print('mine2')", false);
+    CHECK(s.effective("mine.lua", "print('mine2')") == LuaTrust::Trusted);
 }
 
 void guiEditOfApprovedKeepsLevel()
@@ -168,7 +173,7 @@ void editorRun()
     s.approve("a.lua", "v1", LuaTrust::Trusted);
     CHECK(s.forEditor("a.lua", "v1", false) == LuaTrust::Trusted);
     CHECK(s.forEditor("a.lua", "foreign", false) == LuaTrust::SandboxReadOnly);
-    CHECK(s.forEditor("new0.lua", "", true) == LuaTrust::Trusted);
+    CHECK(s.forEditor("new0.lua", "", true) == LuaTrust::SandboxWrite);
 }
 
 void serialisationRoundTrip()
@@ -289,7 +294,7 @@ int main()
 {
     unknownScriptsAreSandboxed();
     hashRule();
-    guiCreateIsTrusted();
+    guiCreateIsWrite();
     guiEditOfApprovedKeepsLevel();
     guiSaveDoesNotApproveForeignChanges();
     renameMovesApproval();

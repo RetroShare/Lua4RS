@@ -6,8 +6,9 @@ plugin and listed under *Example* in the Lua4RS window, one submenu per folder
 (`scripts.qrc`). Choosing one opens it as a new script; save it to keep it.
 Only `examples/` is also installed into a new profile (once).
 
-A script opened from the menu is a new script of your own: saved in the
-editor, it is trusted like anything you create there. The copies installed
+A script opened from the menu is a new script of your own: it runs and is
+saved with *write* access like anything you create in the editor. Scripts in
+`trusted/` need an explicit approval as *trusted* after saving. The copies installed
 into a new profile are not approved: they run read-only until you approve
 them. Scripts that need *write* access print an "access denied" message or
 only show what they would do until then.

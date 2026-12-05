@@ -147,7 +147,10 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
                 }
                 createScript(QString::fromUtf8(code.constData(), code.size()), tr("Example: %1").arg(name));
             });
-            action->setToolTip(BundledScripts::summary(code));
+            QString tip = BundledScripts::summary(code);
+            if(qstrcmp(group.folder, "trusted") == 0)
+                tip += "\n" + tr("Needs Trusted access: save it, then approve it as Trusted.");
+            action->setToolTip(tip);
         }
     }
     ui->pb_example->setMenu(examples);
@@ -220,9 +223,10 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
         "<li><b>Read-only</b>: reads RetroShare, cannot change anything. No files, no shell, no JSON API.</li>"
         "<li><b>Write</b>: may also send chat and mail, add friends, change settings, and read mail.</li>"
         "<li><b>Trusted</b>: full Lua, files and the JSON API, like a program you installed.</li></ul>"
-        "<p>Scripts you create here are trusted. Everything else, including the examples, runs read-only "
-        "until you click <b>Approve…</b>. An approval belongs to the exact code: if the script changes, "
-        "it runs read-only again, and Approve… shows what changed.</p>"
+        "<p>Scripts you create here, also from the Example menu, get Write. Trusted needs a click on "
+        "<b>Approve…</b> after saving. Everything else, including the examples installed with Lua4RS, runs "
+        "read-only until you click <b>Approve…</b>. An approval belongs to the exact code: if the script "
+        "changes, it runs read-only again, and Approve… shows what changed.</p>"
         "<h3>Coding agents (MCP)</h3>"
         "<p>In the <b>MCP</b> tab you can let a coding agent such as Claude Code write and test scripts. "
         "The agent never gets more than read-only access; only you approve scripts, here.</p>"), "Lua4RSWidget");
@@ -235,36 +239,41 @@ void Lua4RSWidget::checkTrustMigration()
 {
     LuaTrustStore& trust = _lua->trustStore();
     if(trust.migrated()) return;
-    std::vector<std::pair<QString, QString>> pending;
+    struct Pending { QString name; QString code; bool example; };
+    std::vector<Pending> pending;
     {
         std::lock_guard<std::recursive_mutex> scriptsLock(_lua->scriptsMutex());
         for(auto container : *_lua->codeList())
         {
             const auto state = trust.status(container->getName(), container->getCode()).state;
             if(state == LuaTrustStore::State::Unknown || state == LuaTrustStore::State::ChangedExample)
-                pending.emplace_back(container->getName(), container->getCode());
+                pending.push_back({ container->getName(), container->getCode(),
+                                    state == LuaTrustStore::State::ChangedExample });
         }
     }
     if(pending.empty()) { trust.setMigrated(); return; }
 
     QString list;
-    for(const auto& script : pending) list += "<li>" + script.first.toHtmlEscaped() + "</li>";
+    for(const auto& script : pending)
+        list += "<li>" + script.name.toHtmlEscaped() +
+                (script.example ? " " + tr("(older or changed version of an example)") : QString()) + "</li>";
     QMessageBox box(QMessageBox::Question, tr("Approve existing scripts"), tr(
-        "<p>Lua4RS now keeps an approval for every script. Scripts without one run in a "
-        "sandbox: no file or shell access, no JSON API calls and no functions that change "
+        "<p>Lua4RS now keeps an approval for every script. Scripts without one run "
+        "read-only: no file or shell access, no JSON API calls and no functions that change "
         "RetroShare (for example sending chat messages).</p>"
         "<p>These scripts have no approval yet:</p><ul>%1</ul>"
         "<p>Approve them as <b>trusted</b> (full access, as before)? Only do this if you wrote "
-        "or checked them yourself.</p>"
+        "or checked them yourself. To give a script less access, keep them read-only and "
+        "approve it alone with <b>Approve…</b>.</p>"
         "<p>If you already answered this question before, the Lua4RS settings were reset or "
-        "deleted. Unless you know why, choose <b>Keep sandboxed</b>.</p>").arg(list),
+        "deleted. Unless you know why, choose <b>Keep read-only</b>.</p>").arg(list),
         QMessageBox::NoButton, this);
     QPushButton* approve = box.addButton(tr("Approve as trusted"), QMessageBox::AcceptRole);
-    QPushButton* keep = box.addButton(tr("Keep sandboxed"), QMessageBox::RejectRole);
+    QPushButton* keep = box.addButton(tr("Keep read-only"), QMessageBox::RejectRole);
     box.setDefaultButton(keep);
     box.exec();
     if(box.clickedButton() == approve)
-        for(const auto& script : pending) trust.approve(script.first, script.second, LuaTrust::Trusted);
+        for(const auto& script : pending) trust.approve(script.name, script.code, LuaTrust::Trusted);
     trust.setMigrated();
     refreshScripts();
 }
@@ -392,7 +401,7 @@ void Lua4RSWidget::updateAccessStatus()
     else if(_draft && _draftUntrusted)
         ui->runStatus->setText(tr("Ready — F5 runs the code shown above.\nAccess: Read-only (based on a script the agent deleted)."));
     else if(_draft)
-        ui->runStatus->setText(tr("Ready — F5 runs the code shown above.\nAccess: Trusted (new script)."));
+        ui->runStatus->setText(tr("Ready — F5 runs the code shown above.\nAccess: Write (new script)."));
     else
     {
         const auto trust = _lua->trustStore().status(_activeContainer->getName(), _activeContainer->getCode());
@@ -438,7 +447,7 @@ void Lua4RSWidget::onScriptRemovedExternally(const QString& name)
     if(!_activeContainer || _draft || _activeContainer->getName() != name) return;
     if(!_dirty) { loadScript(nullptr); ui->runStatus->setText(tr("The agent deleted %1.").arg(name)); return; }
     // Keep the user's unsaved text: it becomes a draft that is saved as a new
-    // script. It is based on agent code, so it is not trusted like a new script.
+    // script. It is based on agent code, so it runs read-only, not with Write like a new script.
     LuaContainer* draft = _lua->codeList()->createItem();
     draft->setEnabled(false);
     _activeContainer = draft;
@@ -714,6 +723,7 @@ void Lua4RSWidget::on_pb_run_clicked()
 void Lua4RSWidget::newApiExample()
 {
     createScript("-- Apply your connection settings in the JSON API panel first.\n"
+                 "-- jsonapi.call needs Trusted access: save, then Approve... as Trusted.\n"
                  "local result, err = jsonapi.call(\"/rsPeers/getFriendList\")\n"
                  "assert(result, err)\n"
                  "assert(result.retval, \"RetroShare could not list friends\")\n"

@@ -66,6 +66,11 @@ namespace LuaSandbox
     // chunk is on top of the stack; on failure the error message is.
     int load(lua_State* L, const char* code, size_t size, const std::string& scriptName,
              LuaTrust trust);
+
+    // For the error message of a sandboxed run: a hint if the error looks like
+    // a use of something only trusted scripts have (io, require, jsonapi.call,
+    // os.execute, ...), otherwise empty. Only a reading aid, matched on text.
+    std::string trustedOnlyHint(const std::string& error);
 }
 
 #endif // LUA_SANDBOX_H

@@ -130,7 +130,7 @@ void LuaTrustStore::guiSaved(const QString& oldName, const QString& oldCode,
         std::lock_guard<std::mutex> lock(_mutex);
         const QByteArray newUtf8 = newCode.toUtf8();
         if(createdInGui)
-            setEntryLocked(newName, newUtf8, LuaTrust::Trusted);
+            setEntryLocked(newName, newUtf8, LuaTrust::SandboxWrite);
         else
         {
             const Status before = statusLocked(oldName, oldCode.toUtf8());

@@ -61,16 +61,18 @@ public:
 
     // Saving in the GUI. Keeps the level and takes over the new hash only if
     // the code being edited (oldCode, the stored version) was approved;
-    // a new script created in the GUI becomes trusted. Never raises a level.
+    // a new script created in the GUI gets sandbox-write (trusted only by an
+    // explicit approval, also for bundled scripts). Never raises a level.
     void guiSaved(const QString& oldName, const QString& oldCode,
                   const QString& newName, const QString& newCode, bool createdInGui);
 
     void remove(const QString& name);
 
-    // Trust for "Run" in the editor: drafts are the user's own code; otherwise
-    // the editor inherits the level of the stored version if that is approved.
+    // Trust for "Run" in the editor: drafts are the user's own code and run
+    // like they will be saved (sandbox-write); otherwise the editor inherits
+    // the level of the stored version if that is approved.
     LuaTrust forEditor(const QString& name, const QString& storedCode, bool draft) const
-    { return draft ? LuaTrust::Trusted : effective(name, storedCode); }
+    { return draft ? LuaTrust::SandboxWrite : effective(name, storedCode); }
 
     // One-time migration from versions without approvals. Not stored in any
     // file next to the scripts, so deleting the config asks again.

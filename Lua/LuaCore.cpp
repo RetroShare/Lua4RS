@@ -469,7 +469,7 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
         {
             lua_pop(L, 2); // nil args + chunk
             lua_pushstring(L, ("invalid args: " + argsError).toUtf8().constData());
-            reportLuaErrors(L, LUA_ERRRUN);
+            reportLuaErrors(L, LUA_ERRRUN, trust);
             return false;
         }
         if(trust == LuaTrust::Trusted) lua_setglobal(L, "args");
@@ -487,7 +487,7 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
         result = lua_pcall(L, 0, 0, 0);
         _store.end(); // also after errors: what the script stored, it meant to store
     }
-    reportLuaErrors(L, result);
+    reportLuaErrors(L, result, trust);
     // A script deleted while it was running must not leave its globals behind.
     applyForgottenStatesLocked();
     return result == LUA_OK;
@@ -620,11 +620,16 @@ void LuaCore::runLuaByEvent(const QString& name, const QString& code, const LuaE
     executeLocked(name, code, trustForScript(name, code), &event);
 }
 
-void LuaCore::reportLuaErrors(lua_State *L, int status)
+void LuaCore::reportLuaErrors(lua_State *L, int status, LuaTrust trust)
 {
     std::string s;
     if ( status!=0 ) {
         s = LuaExecutionGuard::errorText(L);
+        if(trust != LuaTrust::Trusted)
+        {
+            const std::string hint = LuaSandbox::trustedOnlyHint(s);
+            if(!hint.empty()) s += " -- " + hint;
+        }
         RS_DBG1("Lua error: ", s); // also in the Lua4RS log
 
         if(_capture) _capture->error = QString::fromStdString(s);

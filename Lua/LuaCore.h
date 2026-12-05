@@ -118,7 +118,7 @@ private:
     void logInfo(const QString& text) { logLine("info", text); }
     void recordLog(const QString& kind, const QString& text, const QString& script = QString());
     void dispatchEvent(const LuaEvent& event);
-    void reportLuaErrors(lua_State *L, int status);
+    void reportLuaErrors(lua_State *L, int status, LuaTrust trust);
     void registerBindings();
 
     const std::string _folderName;

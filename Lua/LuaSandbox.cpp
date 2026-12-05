@@ -250,6 +250,25 @@ lua_State* newState(MemoryLimiter* mem)
     return L;
 }
 
+std::string trustedOnlyHint(const std::string& error)
+{
+    static const char* const globals[] = { "io", "require", "package", "dofile", "loadfile", "load",
+                                           "loadstring", "debug", "collectgarbage", nullptr };
+    for(auto name = globals; *name; ++name)
+        if(error.find(std::string("(global '") + *name + "')") != std::string::npos)
+            return std::string(*name) + " is only available to Trusted scripts: save the script and approve it as Trusted.";
+    // Fields are ambiguous (any table can lack a field), hence "if".
+    static const char* const fields[][2] = {
+        { "jsonapi", "call" }, { "jsonapi", "configure" }, { "jsonapi", "subscribe" },
+        { "os", "execute" }, { "os", "getenv" }, { "os", "remove" }, { "os", "rename" },
+        { "os", "tmpname" }, { "os", "exit" }, { "os", "setlocale" } };
+    for(const auto& field : fields)
+        if(error.find(std::string("(field '") + field[1] + "')") != std::string::npos)
+            return std::string("If this is ") + field[0] + "." + field[1] +
+                   ": it is only available to Trusted scripts: save the script and approve it as Trusted.";
+    return std::string();
+}
+
 void snapshot(lua_State* L)
 {
     lua_newtable(L);

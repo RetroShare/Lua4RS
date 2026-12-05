@@ -109,7 +109,12 @@ int main(int argc, char** argv)
             status = lua_pcall(L, 0, LUA_MULTRET, 0);
         }
     }
-    if(status != LUA_OK) std::fprintf(stderr, "%s\n", lua_tostring(L, -1) ? lua_tostring(L, -1) : "Lua script failed");
+    if(status != LUA_OK)
+    {
+        const char* error = lua_tostring(L, -1) ? lua_tostring(L, -1) : "Lua script failed";
+        const std::string hint = sandbox ? LuaSandbox::trustedOnlyHint(error) : std::string();
+        std::fprintf(stderr, "%s%s%s\n", error, hint.empty() ? "" : " -- ", hint.c_str());
+    }
     lua_close(L);
     return status == LUA_OK ? 0 : 1;
 }

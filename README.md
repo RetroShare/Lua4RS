@@ -115,11 +115,13 @@ approved again.
   level. The approved copy (`<name>.approved`) is checked against the stored
   hash; if it was tampered with, the dialog warns and shows the whole script.
 * Saving in the editor keeps the level only if the saved version was approved
-  before. Scripts you create in the editor are trusted.
+  before. Scripts you create in the editor, also from the *Example* menu, get
+  `sandbox-write`; `trusted` always needs an explicit approval. In a sandboxed
+  run, errors from `io`, `require`, `jsonapi.call` and the like say so.
 * The bundled examples are not approved either: the read-only ones work in the
   sandbox, the others (e.g. the chat bot) need an approval like any script.
 * On first start, scripts from older versions are listed once and stay
-  sandboxed unless you approve them.
+  read-only unless you approve them (all as `trusted`, or each on its own).
 * The **Access** column shows each script's level; a warning icon marks scripts
   that lost a higher level because they changed.
 
