@@ -27,5 +27,9 @@ struct LuaHttpResponse
 
 // Blocking request for bindings: POST with a body, else GET. Ends with the running
 // script's time limit or cancellation; at most 8 MiB. label starts error messages.
+// Each call has its own connection and cookies, unless perRun is set: then all
+// requests of the running script share them until the run ends (faster: one TLS
+// handshake per host instead of one per request).
 LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray* post, int timeoutMs,
-                               const QString& label, const QNetworkProxy* proxy = nullptr);
+                               const QString& label, const QNetworkProxy* proxy = nullptr,
+                               bool perRun = false);

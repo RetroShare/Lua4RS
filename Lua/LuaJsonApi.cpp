@@ -12,7 +12,10 @@
 #include <QNetworkRequest>
 #include <QTimer>
 #include <QUrl>
+#include <QThread>
 #include <cmath>
+#include <functional>
+#include <future>
 #include <thread>
 
 extern "C" {
@@ -407,44 +410,114 @@ int subscribe(lua_State* L)
 }
 }
 
-LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray* post, int timeout,
-                               const QString& label, const QNetworkProxy* proxy)
+namespace {
+// One request on manager's thread; done() runs there once the reply is finished.
+// The reply is aborted on timeout, cancellation of the script, or more than 8 MiB.
+void startRequest(QNetworkAccessManager& manager, const QNetworkRequest& request, const QByteArray* post,
+                  int timeout, const QString& label, const std::atomic<bool>* cancel,
+                  LuaHttpResponse& result, std::function<void()> done)
 {
-    LuaHttpResponse result;
-    timeout = LuaExecutionGuard::remainingMilliseconds(timeout);
-    const auto cancel = LuaExecutionGuard::cancellationFlag();
-    // A private event loop keeps synchronous Lua calls from re-entering the GUI.
-    std::thread worker([&]() {
-        QString& error = result.error;
-        QNetworkAccessManager manager;
-        if(proxy) manager.setProxy(*proxy);
-        QNetworkReply* reply = post ? manager.post(request, *post) : manager.get(request);
-        QEventLoop loop;
-        QTimer timer;
-        timer.setSingleShot(true);
-        QTimer cancellationTimer;
-        if(cancel)
-        {
-            QObject::connect(&cancellationTimer, &QTimer::timeout, [&]() {
-                if(cancel->load()) { error = label + " request cancelled"; reply->abort(); }
-            });
-            cancellationTimer.start(50);
-        }
-        QObject::connect(&timer, &QTimer::timeout, [&]() { error = label + " request timed out"; reply->abort(); });
-        QObject::connect(reply, &QNetworkReply::readyRead, [&]() {
-            result.body += reply->readAll();
-            if(result.body.size() > 8 * 1024 * 1024) { error = label + " response exceeds 8 MiB"; reply->abort(); }
+    QNetworkReply* reply = post ? manager.post(request, *post) : manager.get(request);
+    // Children of the reply: they stop with it (see finished below).
+    auto timer = new QTimer(reply);
+    timer->setSingleShot(true);
+    QObject::connect(timer, &QTimer::timeout, reply, [&result, reply, label]() {
+        result.error = label + " request timed out"; reply->abort();
+    });
+    timer->start(timeout);
+    if(cancel)
+    {
+        auto cancellationTimer = new QTimer(reply);
+        QObject::connect(cancellationTimer, &QTimer::timeout, reply, [&result, reply, label, cancel]() {
+            if(cancel->load() && result.error.isEmpty()) { result.error = label + " request cancelled"; reply->abort(); }
         });
-        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-        timer.start(timeout);
-        loop.exec();
+        cancellationTimer->start(50);
+    }
+    QObject::connect(reply, &QNetworkReply::readyRead, reply, [&result, reply, label]() {
+        result.body += reply->readAll();
+        if(result.body.size() > 8 * 1024 * 1024 && result.error.isEmpty())
+        { result.error = label + " response exceeds 8 MiB"; reply->abort(); }
+    });
+    QObject::connect(reply, &QNetworkReply::finished, reply, [&result, reply, label, done]() {
+        // result belongs to the caller, which may return right after done():
+        // nothing of this reply may touch it afterwards.
+        for(QTimer* t : reply->findChildren<QTimer*>()) t->stop();
+        QObject::disconnect(reply, &QNetworkReply::readyRead, nullptr, nullptr);
         result.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         result.body += reply->readAll();
-        if(error.isEmpty() && (result.status < 200 || result.status >= 300))
-            error = result.status ? QString("%1 returned HTTP %2").arg(label).arg(result.status)
-                                  : label + " connection failed: " + reply->errorString();
-        if(error.isEmpty() && reply->error() != QNetworkReply::NoError) error = reply->errorString();
-        delete reply;
+        if(result.error.isEmpty() && (result.status < 200 || result.status >= 300))
+            result.error = result.status ? QString("%1 returned HTTP %2").arg(label).arg(result.status)
+                                         : label + " connection failed: " + reply->errorString();
+        if(result.error.isEmpty() && reply->error() != QNetworkReply::NoError) result.error = reply->errorString();
+        reply->deleteLater();
+        done();
+    });
+}
+}
+
+// A network thread with one QNetworkAccessManager (connections, cookies) for the
+// requests of one script run. Destroyed by the run's LuaExecutionGuard.
+class LuaHttpSession
+{
+public:
+    LuaHttpSession()
+    {
+        _thread.start();
+        _context.moveToThread(&_thread);
+    }
+    ~LuaHttpSession()
+    {
+        // The manager belongs to the network thread: delete it there.
+        QMetaObject::invokeMethod(&_context, [this]() { delete _manager; _manager = nullptr; },
+                                  Qt::BlockingQueuedConnection);
+        _thread.quit();
+        _thread.wait(); // _context is destroyed after this, with its thread stopped
+    }
+    // Blocks the calling (Lua) thread until the request is finished or aborted.
+    LuaHttpResponse request(const QNetworkRequest& request, const QByteArray* post, int timeout,
+                            const QString& label, const QNetworkProxy* proxy, const std::atomic<bool>* cancel)
+    {
+        LuaHttpResponse result;
+        // Shared: the network thread may still be inside set_value() when wait() returns.
+        auto finished = std::make_shared<std::promise<void>>();
+        std::future<void> done = finished->get_future();
+        QMetaObject::invokeMethod(&_context, [&, finished]() {
+            if(!_manager) _manager = new QNetworkAccessManager;
+            _manager->setProxy(proxy ? *proxy : QNetworkProxy(QNetworkProxy::DefaultProxy));
+            startRequest(*_manager, request, post, timeout, label, cancel, result,
+                         [finished]() { finished->set_value(); });
+        }, Qt::QueuedConnection);
+        done.wait();
+        return result;
+    }
+private:
+    // Keep this order: _context is destroyed before _thread (Qt 6 needs its thread then).
+    QThread _thread;
+    QObject _context; // lives on _thread, target of the calls
+    QNetworkAccessManager* _manager = nullptr;
+};
+
+LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray* post, int timeout,
+                               const QString& label, const QNetworkProxy* proxy, bool perRun)
+{
+    timeout = LuaExecutionGuard::remainingMilliseconds(timeout);
+    const auto cancel = LuaExecutionGuard::cancellationFlag();
+    if(perRun)
+    {
+        if(std::shared_ptr<void>* slot = LuaExecutionGuard::httpSession())
+        {
+            if(!*slot) *slot = std::make_shared<LuaHttpSession>();
+            return std::static_pointer_cast<LuaHttpSession>(*slot)->request(request, post, timeout, label, proxy, cancel);
+        }
+    }
+    LuaHttpResponse result;
+    // A private event loop keeps synchronous Lua calls from re-entering the GUI.
+    std::thread worker([&]() {
+        QNetworkAccessManager manager;
+        if(proxy) manager.setProxy(*proxy);
+        QEventLoop loop;
+        startRequest(manager, request, post, timeout, label, cancel, result, [&loop]() { loop.quit(); });
+        loop.exec();
     });
     worker.join();
     return result;

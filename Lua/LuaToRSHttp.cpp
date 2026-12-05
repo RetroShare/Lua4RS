@@ -56,7 +56,8 @@ LuaHttpResponse httpGet(const QString& text)
     QNetworkRequest request(url);
     // Follows https -> https only.
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    return luaHttpRequest(request, nullptr, 10000, "http.get", useProxy ? &proxy : nullptr);
+    // Connection and cookies are kept for the rest of this run only.
+    return luaHttpRequest(request, nullptr, 10000, "http.get", useProxy ? &proxy : nullptr, true);
 }
 }
 

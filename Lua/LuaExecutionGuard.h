@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <memory>
 extern "C" {
 #include <lua.h>
 #include <lauxlib.h>
@@ -50,6 +51,10 @@ public:
     { return current() ? current()->_trust : LuaTrust::SandboxReadOnly; }
     static const char* expiredMessage()
     { return "Script cancelled or exceeded its execution time limit"; }
+    // Connection and cookies of http.get (LuaHttpSession), closed when the run
+    // ends: nothing is shared between runs or scripts. nullptr outside a run.
+    static std::shared_ptr<void>* httpSession()
+    { return current() ? &current()->_httpSession : nullptr; }
 private:
     static void check(lua_State* state, lua_Debug*)
     {
@@ -64,5 +69,6 @@ private:
     const std::atomic<bool>& _cancel;
     std::chrono::steady_clock::time_point _deadline;
     LuaTrust _trust;
+    std::shared_ptr<void> _httpSession; // destroyed after the hook is removed
 };
 #endif
