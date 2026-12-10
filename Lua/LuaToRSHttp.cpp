@@ -54,6 +54,9 @@ LuaHttpResponse httpGet(const QString& text)
     bool useProxy = false;
     if(!httpProxy(proxy, useProxy, response.error)) return response;
     QNetworkRequest request(url);
+    // Some servers (e.g. Flickr's CDN) reject requests without a User-Agent.
+    // Common desktop Firefox string, so requests do not stand out; update now and then.
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0"));
     // Follows https -> https only.
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     return luaHttpRequest(request, nullptr, 10000, "http.get", useProxy ? &proxy : nullptr);
