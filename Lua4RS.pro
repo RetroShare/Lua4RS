@@ -42,6 +42,7 @@ HEADERS +=  \
     gui/FunctionBrowser.h \
     gui/LineDiff.h \
     gui/JsonApiCatalog.h \
+    Lua/LuaHttpOptions.h \
     Lua/LuaJsonApi.h \
     Lua4RSPlugin.h \
     Lua4RSNotify.h \
@@ -65,6 +66,7 @@ SOURCES +=  \
     mcp/McpProtocol.cpp \
     mcp/McpSettings.cpp \
     gui/McpPanel.cpp \
+    Lua/LuaHttpOptions.cpp \
     Lua/LuaJsonApi.cpp \
     Lua/LuaSandbox.cpp \
     Lua/LuaStore.cpp \

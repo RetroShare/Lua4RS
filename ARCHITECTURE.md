@@ -184,5 +184,5 @@ Tests
 
 See the [README](README.md#tests). Units under `tests/` build with plain qmake
 and need no RetroShare: sandbox (through the standalone runner), approvals and
-diff, store, per-script environments, MCP protocol and HTTP rules.
+diff, store, `http.get` options, per-script environments, MCP protocol and HTTP rules.
 `tests/mcp/smoke.sh` exercises the endpoint of a running instance.
