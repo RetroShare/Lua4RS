@@ -54,9 +54,9 @@ LuaHttpResponse httpGet(const QString& text)
     bool useProxy = false;
     if(!httpProxy(proxy, useProxy, response.error)) return response;
     QNetworkRequest request(url);
-    // Some servers (e.g. Flickr's CDN) reject requests without a User-Agent.
-    // Common desktop Firefox string, so requests do not stand out; update now and then.
-    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0"));
+    // Some servers (e.g. Flickr's CDN) reject Qt's default "Mozilla/5.0".
+    // Firefox ESR, the base of Tor Browser: stays current for about a year; update with each new ESR.
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0"));
     // Follows https -> https only.
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     // Connection and cookies are kept for the rest of this run only.
