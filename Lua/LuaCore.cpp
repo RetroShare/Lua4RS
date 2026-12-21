@@ -520,6 +520,7 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
         // charts); simulated data never replaces the real one.
         const bool drew = _canvas.used();
         LuaDrawing drawing = _canvas.take();
+        if(drew && _capture) _capture->drawing = drawing;
         if(drew && result == LUA_OK && _storeMode == LuaStore::Mode::Normal)
             emit canvasChanged(name, drawing);
     }

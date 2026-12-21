@@ -77,6 +77,20 @@ void paintLuaDrawing(QPainter& painter, const LuaDrawing& drawing, const QRectF&
     painter.restore();
 }
 
+QImage renderLuaDrawing(const LuaDrawing& drawing, int maxSide)
+{
+    const qreal longer = qMax(drawing.size.width(), drawing.size.height());
+    if(longer <= 0 || maxSide <= 0) return QImage();
+    const qreal scale = qMin<qreal>(2.0, maxSide / longer);
+    const QSize size = (drawing.size * scale).toSize().expandedTo(QSize(1, 1));
+    QImage image(size, QImage::Format_ARGB32_Premultiplied); // RGB32 may get coloured subpixel text
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    paintLuaDrawing(painter, drawing, QRectF(image.rect()));
+    painter.end();
+    return image;
+}
+
 CanvasWidget::CanvasWidget(QWidget* parent) : QWidget(parent)
 {
     setMinimumSize(120, 90);

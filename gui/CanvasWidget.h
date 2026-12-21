@@ -1,6 +1,7 @@
 #ifndef LUA4RS_CANVAS_WIDGET_H
 #define LUA4RS_CANVAS_WIDGET_H
 
+#include <QImage>
 #include <QWidget>
 
 #include "Lua/LuaCanvas.h"
@@ -11,6 +12,10 @@ class QPainter;
 // centred. Text is always drawn literally (never rich text). Usable for any
 // paint device (widget, QImage).
 void paintLuaDrawing(QPainter& painter, const LuaDrawing& drawing, const QRectF& target);
+
+// Renders a drawing on white, scaled so that its longer side is maxSide
+// pixels (at most twice its own size). Any thread.
+QImage renderLuaDrawing(const LuaDrawing& drawing, int maxSide);
 
 // Shows the drawing of one script (canvas.* functions); GUI thread only.
 class CanvasWidget : public QWidget

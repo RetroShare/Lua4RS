@@ -33,7 +33,9 @@ McpProtocol makeProtocol()
     echo.call = [](const QJsonObject& args) {
         QString text, error;
         if(!McpArgs::string(args, "text", text, error)) return McpResult::fail(error);
-        return McpResult::ok(QJsonObject{ { "text", text } });
+        McpResult result = McpResult::ok(QJsonObject{ { "text", text } });
+        if(args.value("image").toBool()) result.extraContent.append(mcpImageContent("\x89PNG", "image/png"));
+        return result;
     };
     p.addTool(echo);
     McpTool boom;
@@ -118,6 +120,19 @@ void tools()
     CHECK(!res.value("isError").toBool());
     CHECK(res.value("structuredContent").toObject().value("text").toString() == "hi");
     CHECK(obj(res.value("content").toArray()[0].toObject().value("text").toString().toUtf8()).value("text").toString() == "hi");
+
+    CHECK(res.value("content").toArray().size() == 1);
+
+    // extra content (an image) follows the JSON text, structuredContent stays plain
+    r = p.handle(R"({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"echo","arguments":{"text":"hi","image":true}}})");
+    res = obj(r.body).value("result").toObject();
+    const QJsonArray content = res.value("content").toArray();
+    CHECK(content.size() == 2);
+    CHECK(content[0].toObject().value("type").toString() == "text");
+    CHECK(content[1].toObject().value("type").toString() == "image");
+    CHECK(content[1].toObject().value("mimeType").toString() == "image/png");
+    CHECK(QByteArray::fromBase64(content[1].toObject().value("data").toString().toLatin1()) == "\x89PNG");
+    CHECK(res.value("structuredContent").toObject().keys() == QStringList{ "text" });
 
     // bad arguments and exceptions are tool errors the model can see
     r = p.handle(R"({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"echo","arguments":{}}})");

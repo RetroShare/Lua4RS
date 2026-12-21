@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <thread>
 
 #include <QFile>
 #include <QGuiApplication>
@@ -211,6 +212,27 @@ int main(int argc, char** argv)
             for(int y = 80; y < 120 && !text; ++y) text = qGray(image.pixel(x, y)) < 100;
         CHECK(text);
     }
+
+    // renderLuaDrawing (MCP image): on white, longer side maxSide but at most
+    // twice the drawing; runs on the JSON API thread, so render off the GUI thread
+    CHECK(run(L, canvas, "canvas.size(100, 50) canvas.rect(0, 0, 50, 50, '#ff0000') "
+                         "canvas.text(75, 25, 'Hi', '#000000', 20, 'center')").isEmpty());
+    {
+        const LuaDrawing d = canvas.take();
+        QImage image;
+        std::thread([&]() { image = renderLuaDrawing(d, 1280); }).join();
+        CHECK(image.size() == QSize(200, 100));
+        CHECK(image.pixel(10, 10) == qRgb(255, 0, 0));
+        CHECK(image.pixel(190, 10) == qRgb(255, 255, 255)); // unpainted: white
+        bool text = false;
+        for(int x = 120; x < 180 && !text; ++x)
+            for(int y = 30; y < 70 && !text; ++y) text = qGray(image.pixel(x, y)) < 100;
+        CHECK(text);
+        CHECK(renderLuaDrawing(d, 50).size() == QSize(50, 25));
+        CHECK(renderLuaDrawing(LuaDrawing(), 1280).isNull());
+    }
+    CHECK(run(L, canvas, "canvas.size(4096, 10)").isEmpty());
+    CHECK(renderLuaDrawing(canvas.take(), 1280).size() == QSize(1280, 3));
 
     lua_close(L);
     std::printf("%d checks, %d failures\n", checks, failures);

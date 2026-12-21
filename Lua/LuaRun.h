@@ -3,12 +3,14 @@
 
 #include <atomic>
 #include <future>
+#include <optional>
 
 #include <QDateTime>
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
 
+#include "LuaCanvas.h"
 #include "LuaTrust.h"
 
 // Outcome of one run requested by the MCP agent.
@@ -19,6 +21,9 @@ struct LuaRunResult
     QStringList output;       // print / rs.print of this run
     bool outputTruncated = false;
     qint64 durationMs = 0;
+    // What the run drew with canvas.*, if it did; after an error what it
+    // drew until then. Unlike the GUI, the agent also gets test runs.
+    std::optional<LuaDrawing> drawing;
 };
 
 // A run requested by the MCP agent; the Lua worker executes it. The requester
