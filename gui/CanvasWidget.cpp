@@ -1,7 +1,11 @@
 #include "CanvasWidget.h"
 
+#include <QClipboard>
+#include <QContextMenuEvent>
 #include <QFont>
 #include <QFontMetricsF>
+#include <QGuiApplication>
+#include <QMenu>
 #include <QPainter>
 #include <QPen>
 
@@ -120,4 +124,15 @@ void CanvasWidget::paintEvent(QPaintEvent*)
     painter.setPen(palette().color(QPalette::Mid));
     painter.drawRect(fitted(_drawing.size, target).adjusted(-0.5, -0.5, 0.5, 0.5));
     paintLuaDrawing(painter, _drawing, target);
+}
+
+void CanvasWidget::contextMenuEvent(QContextMenuEvent* event)
+{
+    if(_drawing.size.isEmpty()) return;
+    QMenu menu(this);
+    QAction* copy = menu.addAction(tr("Copy image"));
+    if(menu.exec(event->globalPos()) != copy) return;
+    // Twice the drawing's size (sharp on high-DPI screens and in documents),
+    // the longer side at most 4096 pixels.
+    QGuiApplication::clipboard()->setImage(renderLuaDrawing(_drawing, 4096));
 }

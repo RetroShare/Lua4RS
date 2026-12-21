@@ -104,7 +104,8 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
     _canvas = new CanvasWidget(ui->editorTabs);
     ui->editorTabs->addTab(_canvas, tr("Canvas"));
     ui->editorTabs->setTabToolTip(ui->editorTabs->indexOf(_canvas),
-                                  tr("What the selected script drew with the canvas functions in its last run"));
+                                  tr("What the selected script drew with the canvas functions in its last run. "
+                                     "Right-click to copy it as an image."));
     ui->toolsTabs->addTab(new McpPanel(_lua->mcpSettings(), L4R::L4RConfig->mcpServer(), this), tr("MCP"));
     ui->tw_hints->hideColumn(1);
     ui->tw_hints->header()->hide();

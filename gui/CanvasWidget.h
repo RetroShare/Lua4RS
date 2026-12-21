@@ -28,6 +28,8 @@ public:
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+    // "Copy image": the drawing at twice its size, on white (like the MCP image)
+    void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
     LuaDrawing _drawing;
