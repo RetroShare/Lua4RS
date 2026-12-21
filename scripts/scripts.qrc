@@ -14,6 +14,7 @@
         <file alias="discOverviewBot.lua">examples/discOverviewBot.lua</file>
         <file alias="friendsVersionOverview.lua">examples/friendsVersionOverview.lua</file>
         <file alias="ipOverview.lua">examples/ipOverview.lua</file>
+        <file alias="lastSeen.lua">examples/lastSeen.lua</file>
         <file alias="offlineChecker.lua">examples/offlineChecker.lua</file>
         <file alias="onlineHistory.lua">examples/onlineHistory.lua</file>
         <file alias="simpleDownloadBot.lua">examples/simpleDownloadBot.lua</file>

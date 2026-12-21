@@ -62,8 +62,10 @@ simulates a received list. It is always read-only and never sends mail.
 
 | Script | What it does | Access |
 |---|---|---|
-| `friendsVersionOverview.lua` | Lists the RetroShare versions your friends report | read-only |
+| `canvasDemo.lua` | Bar and pie chart from made-up data, in the Canvas tab | read-only |
+| `friendsVersionOverview.lua` | Pie chart and list of the RetroShare versions your friends report, kept in the store | read-only |
 | `ipOverview.lua` | Counts your friends' IPv4 and IPv6 addresses and connections | read-only |
+| `lastSeen.lua` | Bar chart of when your friends were last online; lists those gone for over six months | read-only |
 | `offlineChecker.lua` | Lists friend locations offline for 14+ days | read-only |
 | `onlineHistory.lua` | Records how many friends are online, using the store | read-only |
 | `chatBot.lua` | Answers chat messages by simple rules (event: chat message) | write |
