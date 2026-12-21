@@ -25,6 +25,7 @@
 #include <QPixmap>
 #include <QIcon>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -566,9 +567,14 @@ void Lua4RSWidget::markDirty()
 bool Lua4RSWidget::maybeSave()
 {
     if(!_dirty) return true;
-    const auto choice = QMessageBox::question(this, tr("Unsaved script"),
-        tr("Save changes to %1?").arg(ui->le_scriptname->text()),
-        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    QMessageBox box(QMessageBox::Question, tr("Unsaved script"),
+                    tr("Save changes to %1?").arg(ui->le_scriptname->text()),
+                    QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
+    box.setDefaultButton(QMessageBox::Save);
+    // Qt's own text is "Close without Saving" (German: "Schließen ohne zu
+    // Speichern"): wrong here (nothing closes) and cut off in some styles.
+    box.button(QMessageBox::Discard)->setText(tr("Discard"));
+    const int choice = box.exec();
     if(choice == QMessageBox::Cancel) return false;
     if(choice == QMessageBox::Save) return saveScript();
     if(_draft) { delete _activeContainer; _activeContainer = nullptr; _draft = false; }

@@ -552,7 +552,7 @@ Your results appear in Output below.</source>
     </message>
     <message>
         <location filename="../gui/Lua4RSWidget.ui" line="280"/>
-        <location filename="../gui/Lua4RSWidget.cpp" line="526"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="527"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
@@ -567,415 +567,420 @@ Your results appear in Output below.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="85"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="86"/>
         <source>Finished. Results appear in Output.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="85"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="86"/>
         <source>Script failed - see Output.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="107"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="108"/>
         <source>MCP</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="118"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="119"/>
         <source>Settings changed — click Apply &amp; test connection.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="136"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="137"/>
         <source>Hello world — no setup needed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="137"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="138"/>
         <source>My first Lua script</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="139"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="140"/>
         <source>List friends with the JSON API</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="142"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="143"/>
         <source>Ready to use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="142"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="143"/>
         <source>Examples</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="142"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="143"/>
         <source>Trusted only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="155"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="156"/>
         <source>Example unavailable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="155"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="156"/>
         <source>%1 is missing in this build.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="158"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="159"/>
         <source>Example: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="162"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="163"/>
         <source>Needs Trusted access: save it, then approve it as Trusted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="185"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="186"/>
         <source>The script gets in args:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="189"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="190"/>
         <source>Name for agents: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="205"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="206"/>
         <source>Remove these triggers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="210"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="211"/>
         <source>Other event triggers will be removed when you save.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="221"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="222"/>
         <source>&lt;h2&gt;Start with a simple script&lt;/h2&gt;&lt;ol&gt;&lt;li&gt;Choose &lt;b&gt;Example → Hello world&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Run&lt;/b&gt; (F5). Read the result in &lt;b&gt;Output&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Give your script a name and click &lt;b&gt;Save&lt;/b&gt; (Ctrl+S).&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;Use &lt;b&gt;Automation&lt;/b&gt; only if you want scheduled or event-driven runs. Save to apply them.&lt;/p&gt;&lt;p&gt;For JSON API scripts, enable the API in RetroShare, enter its authorized credentials in the right panel, and click &lt;b&gt;Apply &amp;amp; test connection&lt;/b&gt;. Then choose &lt;b&gt;New API example&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;Use &lt;code&gt;print(...)&lt;/code&gt; or &lt;code&gt;rs.print(...)&lt;/code&gt; for output. Continuous JSON API subscriptions run in the separate command-line runner.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="270"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="271"/>
         <source>Approve existing scripts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="281"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="282"/>
         <source>Approve as trusted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="310"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="311"/>
         <source>Script failed — see Output.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="327"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="328"/>
         <source>Last run: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="330"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="331"/>
         <source>On</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="330"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="331"/>
         <source>Off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="347"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="348"/>
         <source>Automation enabled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="347"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="348"/>
         <source>Automation disabled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="412"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="413"/>
         <source>Choose a script. Write Lua. Run and see the result.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="414"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="415"/>
         <source>Ready — F5 runs the code shown above.
 Access: Read-only (based on a script the agent deleted).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="230"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="231"/>
         <source>&lt;h3&gt;What a script may do&lt;/h3&gt;&lt;p&gt;Every script runs with an access level, shown in the &lt;b&gt;Access&lt;/b&gt; column:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Read-only&lt;/b&gt;: reads RetroShare, cannot change anything. No files, no shell, no JSON API.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Write&lt;/b&gt;: may also send chat and mail, add friends, change settings, and read mail.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Trusted&lt;/b&gt;: full Lua, files and the JSON API, like a program you installed.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Scripts you create here, also from the Example menu, get Write. Trusted needs a click on &lt;b&gt;Approve…&lt;/b&gt; after saving. Everything else, including the examples installed with Lua4RS, runs read-only until you click &lt;b&gt;Approve…&lt;/b&gt;. An approval belongs to the exact code: if the script changes, it runs read-only again, and Approve… shows what changed.&lt;/p&gt;&lt;h3&gt;Coding agents (MCP)&lt;/h3&gt;&lt;p&gt;In the &lt;b&gt;MCP&lt;/b&gt; tab you can let a coding agent such as Claude Code write and test scripts. The agent never gets more than read-only access; only you approve scripts, here.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="104"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="105"/>
         <source>Canvas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="106"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="107"/>
         <source>What the selected script drew with the canvas functions in its last run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="269"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="270"/>
         <source>(older or changed version of an example)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="270"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="271"/>
         <source>&lt;p&gt;Lua4RS now keeps an approval for every script. Scripts without one run read-only: no file or shell access, no JSON API calls and no functions that change RetroShare (for example sending chat messages).&lt;/p&gt;&lt;p&gt;These scripts have no approval yet:&lt;/p&gt;&lt;ul&gt;%1&lt;/ul&gt;&lt;p&gt;Approve them as &lt;b&gt;trusted&lt;/b&gt; (full access, as before)? Only do this if you wrote or checked them yourself. To give a script less access, keep them read-only and approve it alone with &lt;b&gt;Approve…&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;If you already answered this question before, the Lua4RS settings were reset or deleted. Unless you know why, choose &lt;b&gt;Keep read-only&lt;/b&gt;.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="282"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="283"/>
         <source>Keep read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="416"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="417"/>
         <source>Ready — F5 runs the code shown above.
 Access: Write (new script).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="420"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="421"/>
         <source>Ready — F5 runs the code shown above.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="430"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="431"/>
         <source>Save before approving</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="431"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="432"/>
         <source>Approval applies to the saved script. Save your changes to %1 first?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="450"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="451"/>
         <source>Approved %1 as %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="461"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="462"/>
         <source>The agent deleted %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="471"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="472"/>
         <source>The agent deleted %1. Your unsaved version is kept — Save stores it as a new, unapproved script.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="481"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="482"/>
         <source>The agent updated %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="488"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="489"/>
         <source>Script changed by the agent</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="489"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="490"/>
         <source>The agent changed %1 while you have unsaved changes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="490"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="491"/>
         <source>Load the agent&apos;s version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="491"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="492"/>
         <source>Keep my version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="493"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="494"/>
         <source>Loading discards your changes. If you keep your version, saving it replaces the agent&apos;s version.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="510"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="511"/>
         <source>Also triggered by events Lua4RS no longer offers (ids %1). They never fire; remove them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="526"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="527"/>
         <source>Save *</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="553"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="554"/>
         <source>last run %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="555"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="556"/>
         <source>The timer last ran on %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="562"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="563"/>
         <source>Unsaved changes — Run uses the editor; automatic runs use the saved script.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="569"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="570"/>
         <source>Unsaved script</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="570"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="571"/>
         <source>Save changes to %1?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="597"/>
-        <location filename="../gui/Lua4RSWidget.cpp" line="605"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="576"/>
+        <source>Discard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../gui/Lua4RSWidget.cpp" line="603"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="611"/>
         <source>Choose a script name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="597"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="603"/>
         <source>Use a unique filename, such as my-script.lua, without folders or special filename characters.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="606"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="612"/>
         <source>%1 already exists. Names that differ only in upper and lower case count as the same name.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="611"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="617"/>
         <source>Check the schedule</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="611"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="617"/>
         <source>Choose a future time for the one-time run.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="617"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="623"/>
         <source>Check the time window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="617"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="623"/>
         <source>Choose an end time after the start time. A one-time run must fall inside that window.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="620"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="626"/>
         <source>Check the interval</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="620"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="626"/>
         <source>Choose a shorter repeat interval.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="670"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="676"/>
         <source>Could not save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="670"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="676"/>
         <source>The script could not be fully saved. Check write access to the scripts folder and try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="674"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="680"/>
         <source>Saved %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="711"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="717"/>
         <source>Delete script</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="711"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="717"/>
         <source>Delete %1 from disk? This also discards any editor changes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="729"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="735"/>
         <source>Could not delete file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="729"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="735"/>
         <source>The file of %1 could not be deleted, so the script was kept. Is it open in another program?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="739"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="745"/>
         <source>Running…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="740"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="746"/>
         <source>Run: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="748"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="754"/>
         <source>Cannot run: Lua is busy or shutting down.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="760"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="766"/>
         <source>List friends through the JSON API</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="791"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="797"/>
         <source>Enter an HTTP(S) server address without a path, and a username without a colon.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="806"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="812"/>
         <source>Settings applied. Testing connection…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="810"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="816"/>
         <source>Connection timed out. Check that the JSON API is enabled and the address is correct.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="811"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="817"/>
         <source>Credentials rejected. Authorize this API user in RetroShare, then try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="812"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="818"/>
         <source>Could not connect: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="813"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="819"/>
         <source>Server replied, but the friend-list request failed (HTTP %1).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.cpp" line="814"/>
+        <location filename="../gui/Lua4RSWidget.cpp" line="820"/>
         <source>Connected. Choose New API example, then Run.</source>
         <translation type="unfinished"></translation>
     </message>
