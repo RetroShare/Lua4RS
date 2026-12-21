@@ -9,6 +9,7 @@
         <file alias="updateCheck.lua">ready/updateCheck.lua</file>
     </qresource>
     <qresource prefix="/lua4rs/scripts/examples">
+        <file alias="canvasDemo.lua">examples/canvasDemo.lua</file>
         <file alias="chatBot.lua">examples/chatBot.lua</file>
         <file alias="discOverviewBot.lua">examples/discOverviewBot.lua</file>
         <file alias="friendsVersionOverview.lua">examples/friendsVersionOverview.lua</file>

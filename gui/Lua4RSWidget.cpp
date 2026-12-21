@@ -1,6 +1,7 @@
 #include "Lua4RSWidget.h"
 #include "AccessText.h"
 #include "ApprovalDialog.h"
+#include "CanvasWidget.h"
 #include "FunctionBrowser.h"
 #include "McpPanel.h"
 #include "ui_Lua4RSWidget.h"
@@ -74,6 +75,11 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
     connect(_lua, &LuaCore::scriptTriggered, this, [this](const QString& name) {
         if(_activeContainer && !_draft && _activeContainer->getName() == name) updateTimerLastRun();
     }, Qt::QueuedConnection);
+    // Drawings of all scripts, also of runs while this tab is hidden.
+    connect(_lua, &LuaCore::canvasChanged, this, [this](const QString& name, const LuaDrawing& drawing) {
+        _drawings[name] = drawing;
+        if(_activeContainer && _activeContainer->getName() == name) _canvas->setDrawing(drawing);
+    }, Qt::QueuedConnection);
     connect(_lua, &LuaCore::manualRunFinished, this, [this](bool success) {
         _running = false;
         ui->runStatus->setText(success ? tr("Finished. Results appear in Output.") : tr("Script failed - see Output."));
@@ -94,6 +100,10 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
     ui->tb_output->setMaximumBlockCount(5000);
     ui->tb_log->setMaximumBlockCount(2000);
     FunctionBrowser::setup(ui->tw_hints, _lua->bindings());
+    _canvas = new CanvasWidget(ui->editorTabs);
+    ui->editorTabs->addTab(_canvas, tr("Canvas"));
+    ui->editorTabs->setTabToolTip(ui->editorTabs->indexOf(_canvas),
+                                  tr("What the selected script drew with the canvas functions in its last run"));
     ui->toolsTabs->addTab(new McpPanel(_lua->mcpSettings(), L4R::L4RConfig->mcpServer(), this), tr("MCP"));
     ui->tw_hints->hideColumn(1);
     ui->tw_hints->header()->hide();
@@ -387,7 +397,9 @@ void Lua4RSWidget::loadScript(LuaContainer* container)
     updateOtherEvents();
     _dirty = false;
     _loading = false;
-    ui->editorTabs->setCurrentWidget(ui->codeTab);
+    // Stay on Canvas when clicking through scripts (dashboards).
+    if(ui->editorTabs->currentWidget() != _canvas) ui->editorTabs->setCurrentWidget(ui->codeTab);
+    showDrawing();
     updateAccessStatus();
     updateEditorState();
     selectActiveScript();
@@ -444,6 +456,7 @@ void Lua4RSWidget::on_pb_approve_clicked() { approveActiveScript(); }
 
 void Lua4RSWidget::onScriptRemovedExternally(const QString& name)
 {
+    _drawings.erase(name);
     if(!_activeContainer || _draft || _activeContainer->getName() != name) return;
     if(!_dirty) { loadScript(nullptr); ui->runStatus->setText(tr("The agent deleted %1.").arg(name)); return; }
     // Keep the user's unsaved text: it becomes a draft that is saved as a new
@@ -454,6 +467,7 @@ void Lua4RSWidget::onScriptRemovedExternally(const QString& name)
     _draft = true;
     _draftUntrusted = true;
     updateEditorState();
+    showDrawing();
     ui->runStatus->setText(tr("The agent deleted %1. Your unsaved version is kept — Save stores it as a new, unapproved script.").arg(name));
 }
 
@@ -504,7 +518,9 @@ void Lua4RSWidget::updateEditorState()
     const bool active = _activeContainer && !_running;
     ui->le_scriptname->setEnabled(active);
     ui->le_scriptdesc->setEnabled(active);
-    ui->editorTabs->setEnabled(active);
+    // The Canvas tab stays usable during a run.
+    ui->codeTab->setEnabled(active);
+    ui->automationTab->setEnabled(active);
     ui->pb_run->setEnabled(active);
     ui->pb_save->setEnabled(active && _dirty);
     ui->pb_save->setText(_dirty ? tr("Save *") : tr("Save"));
@@ -519,6 +535,12 @@ void Lua4RSWidget::updateEditorState()
     ui->dte_runonce->setEnabled(automatic && ui->cb_once->isChecked());
     ui->tied_timefrom->setEnabled(automatic && ui->cbx_timeconstraint->isChecked());
     ui->tied_timeto->setEnabled(automatic && ui->cbx_timeconstraint->isChecked());
+}
+
+void Lua4RSWidget::showDrawing()
+{
+    const auto it = _activeContainer ? _drawings.find(_activeContainer->getName()) : _drawings.end();
+    _canvas->setDrawing(it != _drawings.end() ? it->second : LuaDrawing());
 }
 
 void Lua4RSWidget::updateTimerLastRun()
@@ -634,6 +656,12 @@ bool Lua4RSWidget::saveScript()
         _lua->forgetScriptState(oldName);
         _lua->forgetScriptState(name);
     }
+    if(oldName != name)
+    {
+        const auto drawing = _drawings.find(oldName);
+        if(drawing != _drawings.end()) { _drawings[name] = drawing->second; _drawings.erase(oldName); }
+        else _drawings.erase(name);
+    }
     if(_draft) { _lua->codeList()->addItem(_activeContainer); _draft = false; _draftUntrusted = false; _lua->forgetScriptState(name); }
     QDir().mkpath(QString::fromStdString(_lua->getPath()));
     const bool saved = _lua->codeList()->saveAll() && renamed;
@@ -693,6 +721,7 @@ void Lua4RSWidget::on_pb_deletescript_clicked()
         _lua->trustStore().remove(name);
         _lua->store().remove(name);
         _lua->forgetScriptState(name);
+        _drawings.erase(name);
     }
     scriptsLock.unlock();
     if(!deleted)

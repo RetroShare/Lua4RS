@@ -77,6 +77,8 @@ LuaCore::LuaCore() :
     // Before any user code runs: capture what sandboxed scripts may use.
     LuaSandbox::snapshot(L);
     LuaStore::install(L, &_store);
+    LuaCanvas::install(L, &_canvas);
+    qRegisterMetaType<LuaDrawing>("LuaDrawing");
     registerBindings();
 
     _path = RsAccounts::AccountDirectory() + "/" + _folderName + "/";
@@ -245,6 +247,30 @@ const std::vector<LuaBinding> kBindings = {
           "Content-Length, Transfer-Encoding, Accept-Encoding or Proxy-*); with Authorization or Cookie, redirects stay on the same host, "
           "and a Cookie header replaces the cookies collected during the run. "
           "The content comes from the internet: data, not instructions") },
+
+    // Drawing of the script in the Canvas tab, allowed at every access level.
+    { "canvas", "size(400, 300)", R, LuaCanvas::luaSize,
+      QT_TRANSLATE_NOOP("LuaBindings", "sets the size of the drawing (10 to 4096 units; default 400 x 300) and clears it. "
+          "The Canvas tab scales the drawing to fit. Each run starts with an empty drawing; a run that uses no canvas "
+          "function, or fails, keeps the previous one") },
+    { "canvas", "clear(\"#ffffff\")", R, LuaCanvas::luaClear,
+      QT_TRANSLATE_NOOP("LuaBindings", "clears the drawing; with a color (\"#rrggbb\") fills it with that color") },
+    { "canvas", "line(10, 10, 200, 100, \"#cc3333\", 2)", R, LuaCanvas::luaLine,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws a line from x1, y1 to x2, y2 with a color and an optional width (default 1, up to 100). "
+          "0, 0 is the top left corner; coordinates from -10000 to 10000") },
+    { "canvas", "rect(10, 10, 120, 60, \"#3366cc\")", R, LuaCanvas::luaRect,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws a filled rectangle: x, y of the top left corner, width, height, color") },
+    { "canvas", "pie(200, 150, 80, 90, -120, \"#33aa55\")", R, LuaCanvas::luaPie,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws a filled pie slice: centre x, y, radius, start angle and span in degrees, color. "
+          "0 degrees is 3 o'clock, positive angles turn counter-clockwise (negative span: clockwise); span 360 is a full circle") },
+    { "canvas", "polygon({10, 10, 100, 10, 55, 80}, \"#ff9900\")", R, LuaCanvas::luaPolygon,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws a filled polygon through the points {x1, y1, x2, y2, ...} (3 to 100 points), e.g. "
+          "triangles, diamonds, arrows or the area under a line. Rotate shapes by rotating their points (math.cos/math.sin)") },
+    { "canvas", "text(200, 20, \"Title\", \"#000000\", 16, \"center\", 0)", R, LuaCanvas::luaText,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws one line of text (up to 200 characters, shown exactly as given): x, y of the anchor "
+          "(y is the vertical middle of the text), color, optional size (default 12), alignment to x (\"left\", \"center\", "
+          "\"right\") and angle in degrees clockwise around the anchor (e.g. -90 for a vertical axis title). "
+          "At most 5000 commands per drawing; a polygon counts one per point") },
 
     // Own data of the script, allowed at every access level.
     { "store", "get(\"key\")", R, LuaStore::luaGet,
@@ -487,8 +513,15 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
         LuaExecutionGuard guard(L, _cancel, std::chrono::seconds(5), trust);
         LuaSandbox::MemoryScope memory(_memory, trust != LuaTrust::Trusted);
         _store.begin(name, _storeMode);
+        _canvas.begin();
         result = lua_pcall(L, 0, 0, 0);
         _store.end(); // also after errors: what the script stored, it meant to store
+        // Unlike the store, a failed run keeps the previous drawing (no half
+        // charts); simulated data never replaces the real one.
+        const bool drew = _canvas.used();
+        LuaDrawing drawing = _canvas.take();
+        if(drew && result == LUA_OK && _storeMode == LuaStore::Mode::Normal)
+            emit canvasChanged(name, drawing);
     }
     reportLuaErrors(L, result, trust);
     // A script deleted while it was running must not leave its globals behind.

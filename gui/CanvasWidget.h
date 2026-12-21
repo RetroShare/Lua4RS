@@ -1,0 +1,31 @@
+#ifndef LUA4RS_CANVAS_WIDGET_H
+#define LUA4RS_CANVAS_WIDGET_H
+
+#include <QWidget>
+
+#include "Lua/LuaCanvas.h"
+
+class QPainter;
+
+// Paints a drawing into target, scaled to fit with the aspect ratio kept and
+// centred. Text is always drawn literally (never rich text). Usable for any
+// paint device (widget, QImage).
+void paintLuaDrawing(QPainter& painter, const LuaDrawing& drawing, const QRectF& target);
+
+// Shows the drawing of one script (canvas.* functions); GUI thread only.
+class CanvasWidget : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit CanvasWidget(QWidget* parent = nullptr);
+    // A drawing with an empty size shows a hint instead.
+    void setDrawing(const LuaDrawing& drawing);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    LuaDrawing _drawing;
+};
+
+#endif // LUA4RS_CANVAS_WIDGET_H

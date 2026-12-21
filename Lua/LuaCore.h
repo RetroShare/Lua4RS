@@ -18,6 +18,7 @@
 #include <util/rsthreads.h> // for RsMutex
 
 #include "LuaBindings.h"
+#include "LuaCanvas.h"
 #include "LuaEvent.h"
 #include "LuaRun.h"
 #include "LuaSandbox.h"
@@ -137,6 +138,7 @@ private:
     std::recursive_mutex _scriptsMutex;
     LuaTrustStore _trust;
     LuaStore _store;
+    LuaCanvas _canvas; // Lua worker only, under _mutexRunLua
     LuaStore::Mode _storeMode = LuaStore::Mode::Normal; // next run, Lua worker only
     McpSettings _mcpSettings;
     QStringList _writeFunctions;
@@ -176,6 +178,9 @@ signals:
     void scriptChangedExternally(const QString& name);
     // Worker thread: a trigger fired and the script is about to run.
     void scriptTriggered(const QString& name);
+    // Worker thread: a run of a script that used canvas.* ended without error
+    // (not for test runs with simulated args or ad-hoc agent code).
+    void canvasChanged(const QString& name, const LuaDrawing& drawing);
     void clearOutput();
 };
 

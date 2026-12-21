@@ -31,6 +31,7 @@ HEADERS +=  \
     Lua/LuaExecutionGuard.h \
     Lua/LuaFiles.h \
     Lua/LuaBindings.h \
+    Lua/LuaCanvas.h \
     Lua/LuaRun.h \
     Lua/LuaSandbox.h \
     Lua/LuaStore.h \
@@ -38,6 +39,7 @@ HEADERS +=  \
     Lua/LuaTrustStore.h \
     Lua/BundledScripts.h \
     gui/AccessText.h \
+    gui/CanvasWidget.h \
     gui/ApprovalDialog.h \
     gui/FunctionBrowser.h \
     gui/LineDiff.h \
@@ -66,6 +68,7 @@ SOURCES +=  \
     mcp/McpProtocol.cpp \
     mcp/McpSettings.cpp \
     gui/McpPanel.cpp \
+    Lua/LuaCanvas.cpp \
     Lua/LuaHttpOptions.cpp \
     Lua/LuaJsonApi.cpp \
     Lua/LuaSandbox.cpp \
@@ -74,6 +77,7 @@ SOURCES +=  \
     Lua4RSPlugin.cpp \
     Lua4RSNotify.cpp \
     gui/AccessText.cpp \
+    gui/CanvasWidget.cpp \
     gui/ApprovalDialog.cpp \
     gui/LineDiff.cpp \
     gui/Lua4RSWidget.cpp \
