@@ -99,7 +99,8 @@ else
         canvas.pie(CX, CY, R, angle, span, slice[3])
         if slice[2] / shown >= 0.08 then
             local middle = math.rad(angle + span / 2)
-            canvas.text(CX + 0.65 * R * math.cos(middle), CY - 0.65 * R * math.sin(middle),
+            local d = slice[2] == shown and 0 or 0.65 * R -- a full circle: label in the centre
+            canvas.text(CX + d * math.cos(middle), CY - d * math.sin(middle),
                         tostring(slice[2]), slice[3] == UNKNOWN_COLOR and INK or "#ffffff", 13, "center")
         end
         angle = angle + span
