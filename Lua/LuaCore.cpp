@@ -222,6 +222,20 @@ const std::vector<LuaBinding> kBindings = {
     { "files", "getDownloadDirectory()",         R, file_getDownloadDirectory, QT_TRANSLATE_NOOP("LuaBindings", "get download folder path") },
     { "files", "getPartialsDirectory()",         R, file_getPartialsDirectory, QT_TRANSLATE_NOOP("LuaBindings", "get partial folder path") },
     { "files", "turtleSearch(\"search words\")", W, file_turtleSearch,         QT_TRANSLATE_NOOP("LuaBindings", "starts a search for given keywords") },
+    { "files", "getDownloads()",                 R, file_getDownloads,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the downloads: array of tables with hash, name, size, done (bytes), rate (kB/s), "
+          "state, queuePosition, priority and peers (id, rate, state; for an anonymous source the id of a tunnel, not a friend); "
+          "names chosen by other people") },
+    { "files", "getDownload(\"FILE_HASH\")",     R, file_getDownload,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns one download as in getDownloads, nil if there is none") },
+    { "files", "getUploads()",                   R, file_getUploads,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the uploads: array of tables with hash, name, size, rate (kB/s) and peers (id, rate, state)") },
+    { "files", "pauseDownload(\"FILE_HASH\")",   W, file_pauseDownload,
+      QT_TRANSLATE_NOOP("LuaBindings", "pauses a download; returns true on success") },
+    { "files", "resumeDownload(\"FILE_HASH\")",  W, file_resumeDownload,
+      QT_TRANSLATE_NOOP("LuaBindings", "resumes a paused download; returns true on success") },
+    { "files", "cancelDownload(\"FILE_HASH\")",  W, file_cancelDownload,
+      QT_TRANSLATE_NOOP("LuaBindings", "cancels a download and deletes what was downloaded of it; returns true on success") },
     { "files", "setDownloadDirectory(\"PATH\")", W, file_setDownloadDirectory, QT_TRANSLATE_NOOP("LuaBindings", "set download folder path (params: path)") },
     { "files", "setPartialsDirectory(\"PATH\")", W, file_setPartialsDirectory, QT_TRANSLATE_NOOP("LuaBindings", "set partial folder path (params: path)") },
 
