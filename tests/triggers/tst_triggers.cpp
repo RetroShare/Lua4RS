@@ -4,7 +4,9 @@
 
 #include <QDir>
 #include <QFile>
+#include <QSettings>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
 
 #include "LuaContainer.h"
 #include "LuaList.h"
@@ -116,6 +118,50 @@ int main()
         CHECK(fire(c, 10010, now.addSecs(1200)));
         CHECK(tick(c, now.addSecs(1201)));
         CHECK(!tick(c, now.addSecs(1202)));
+
+        // Late ticks (busy worker): still runs within kOnceLateSeconds, then never.
+        const int late = LuaTriggers::kOnceLateSeconds;
+        LuaTriggers o;
+        o.once = true;
+        o.onceAt = now.addSecs(3000);
+        c.setTriggers(o);
+        CHECK(!tick(c, now.addSecs(2999)));
+        CHECK(tick(c, now.addSecs(3000 + late - 1)));
+        CHECK(!tick(c, now.addSecs(3000 + late - 1)));
+        CHECK(!tick(c, now.addSecs(3000))); // clock set back: no second run
+        o.onceAt = now.addSecs(9000);
+        c.setTriggers(o);
+        CHECK(!tick(c, now.addSecs(9000 + late))); // too late: skipped
+        CHECK(!tick(c, now.addSecs(9000 + 2 * late)));
+
+        // Restarted shortly after the due time: the run is caught up.
+        {
+            LuaContainer before;
+            before.setEnabled(true);
+            o.onceAt = now.addSecs(12000);
+            before.setTriggers(o);
+            CHECK(!tick(before, now.addSecs(11990)));
+            QTemporaryFile file;
+            CHECK(file.open());
+            file.close();
+            {
+                QSettings out(file.fileName(), QSettings::IniFormat);
+                before.toSettings(out);
+            }
+            QSettings in(file.fileName(), QSettings::IniFormat);
+            LuaContainer after;
+            after.fromSettings(in);
+            CHECK(tick(after, now.addSecs(12000 + 120)));
+            CHECK(!tick(after, now.addSecs(12000 + 121)));
+        }
+
+        // A late tick outside the time window does not run it.
+        o.onceAt = QDateTime(now.date().addDays(1), QTime(17, 55));
+        o.window = true;
+        o.windowFrom = QTime(8, 0);
+        o.windowTo = QTime(18, 0);
+        c.setTriggers(o);
+        CHECK(!tick(c, QDateTime(now.date().addDays(1), QTime(18, 1))));
 
         LuaTriggers w;
         w.startup = true;

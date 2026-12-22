@@ -190,7 +190,9 @@ e.g. `if args.chatid ~= MY_LOBBY then return end`: such checks are part
 of the approved code, and a run that returns early costs next to nothing.
 
 Besides events, scripts can run on a timer, once at a given time, at
-startup or at shutdown. Startup scripts run a few seconds after
+startup or at shutdown. A run "once at" a given time may come up to
+15 minutes late (Lua4RS busy with other scripts, or RetroShare restarted
+just then); later than that it is skipped. Startup scripts run a few seconds after
 RetroShare starts (15 by default, set in RetroShare's settings, page
 Lua4RS). Right after the start RetroShare may not know all identities
 yet, so `mail.sendMail` can fail with "unknown recipient": a script

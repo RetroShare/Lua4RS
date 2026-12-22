@@ -26,6 +26,10 @@ struct LuaTriggers
     QTime windowFrom = QTime(0, 0);
     QTime windowTo = QTime(0, 0);
 
+    // "once" still runs this late (worker busy, RetroShare restarted shortly
+    // after the due time); later it is skipped.
+    static constexpr int kOnceLateSeconds = 15 * 60;
+
     // seconds of the repeat interval; 0 if invalid (unit or overflow)
     static quint64 intervalSeconds(uint amount, uint unit);
 };

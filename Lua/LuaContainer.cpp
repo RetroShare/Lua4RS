@@ -76,10 +76,11 @@ bool LuaContainer::isTriggered(const LuaEvent& event)
             _timerLastRun = at.addMSecs(-at.time().msec());
             triggered = true;
         }
-        // Not run since the time it was due; a few seconds late is fine.
+        // Not run since the time it was due. Ticks come only between runs, so
+        // a busy worker makes them late; a short restart is caught up too.
         const QDateTime& due = _triggers.onceAt;
         if(_triggers.once && due.isValid() && (!_onceLastRun.isValid() || _onceLastRun < due) &&
-           at >= due && at < due.addSecs(5))
+           at >= due && at < due.addSecs(LuaTriggers::kOnceLateSeconds))
         {
             _onceLastRun = at;
             triggered = true;

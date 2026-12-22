@@ -410,153 +410,158 @@ Das Ergebnis erscheint unten in der Ausgabe.</translation>
         <translation>Wochen</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="433"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="426"/>
+        <source>Runs at this time, or up to 15 minutes later if Lua4RS is busy or RetroShare was restarted just then.</source>
+        <translation>Läuft zu dieser Zeit oder bis zu 15 Minuten später, falls Lua4RS gerade beschäftigt ist oder RetroShare genau dann neu gestartet wurde.</translation>
+    </message>
+    <message>
+        <location filename="../gui/Lua4RSWidget.ui" line="436"/>
         <source>yyyy-MM-dd HH:mm</source>
         <translation>dd.MM.yyyy HH:mm</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="445"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="448"/>
         <source>When RetroShare starts</source>
         <translation>Beim Start von RetroShare</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="452"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="455"/>
         <source>When RetroShare closes</source>
         <translation>Beim Beenden von RetroShare</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="459"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="462"/>
         <source>Or when an event occurs:</source>
         <translation>Oder wenn ein Ereignis eintritt:</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="468"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="471"/>
         <source>Only between</source>
         <translation>Nur zwischen</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="475"/>
-        <location filename="../gui/Lua4RSWidget.ui" line="489"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="478"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="492"/>
         <source>HH:mm</source>
         <translation>HH:mm</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="482"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="485"/>
         <source>and</source>
         <translation>und</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="523"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="526"/>
         <source>Ready — open a script or choose an example.</source>
         <translation>Bereit — öffnen Sie ein Skript oder wählen Sie ein Beispiel.</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="533"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="536"/>
         <source>Clear output</source>
         <translation>Ausgabe leeren</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="552"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="555"/>
         <source>Script results and errors appear here. Use print(...) to write output.</source>
         <translation>Ergebnisse und Fehler der Skripte erscheinen hier. Mit print(...) schreiben Sie eine Ausgabe.</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="560"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="563"/>
         <source>Activity</source>
         <translation>Aktivität</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="586"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="589"/>
         <source>JSON API</source>
         <translation>JSON-API</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="592"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="595"/>
         <source>Use the JSON API from Lua. First enable it in RetroShare and authorize an API username and password.</source>
         <translation>Die JSON-API aus Lua nutzen. Aktivieren Sie sie zuerst in RetroShare und autorisieren Sie einen API-Benutzernamen mit Passwort.</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="602"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="605"/>
         <source>Server address</source>
         <translation>Serveradresse</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="609"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="612"/>
         <source>http://127.0.0.1:9092</source>
         <translation>http://127.0.0.1:9092</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="616"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="619"/>
         <source>API username</source>
         <translation>API-Benutzername</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="623"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="626"/>
         <source>Authorized API user</source>
         <translation>Autorisierter API-Benutzer</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="630"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="633"/>
         <source>API password</source>
         <translation>API-Passwort</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="640"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="643"/>
         <source>API password, not your profile password</source>
         <translation>API-Passwort, nicht Ihr Profilpasswort</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="647"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="650"/>
         <source>Credentials stay in memory for this session. Environment variables are loaded when this page opens.</source>
         <translation>Die Zugangsdaten bleiben nur für diese Sitzung im Speicher. Umgebungsvariablen werden beim Öffnen dieser Seite geladen.</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="657"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="660"/>
         <source>Apply &amp;&amp; test connection</source>
         <translation>Übernehmen &amp;&amp; Verbindung testen</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="664"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="667"/>
         <source>Not tested</source>
         <translation>Nicht getestet</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="674"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="677"/>
         <source>New API example</source>
         <translation>Neues API-Beispiel</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="681"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="684"/>
         <source>The example lists your friends. It does not send messages or change settings.</source>
         <translation>Das Beispiel listet Ihre Freunde auf. Es sendet keine Nachrichten und ändert keine Einstellungen.</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="705"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="708"/>
         <source>Functions</source>
         <translation>Funktionen</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="711"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="714"/>
         <source>Find a function…</source>
         <translation>Funktion suchen…</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="718"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="721"/>
         <source>Double-click a function to insert it at the cursor.</source>
         <translation>Doppelklicken Sie auf eine Funktion, um sie an der Cursorposition einzufügen.</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="732"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="735"/>
         <source>Function</source>
         <translation>Funktion</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="737"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="740"/>
         <source>Insert</source>
         <translation>Einfügen</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="745"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="748"/>
         <source>Insert function</source>
         <translation>Funktion einfügen</translation>
     </message>
@@ -572,12 +577,12 @@ Das Ergebnis erscheint unten in der Ausgabe.</translation>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="543"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="546"/>
         <source>Output</source>
         <translation>Ausgabe</translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSWidget.ui" line="426"/>
+        <location filename="../gui/Lua4RSWidget.ui" line="429"/>
         <source>Run once at</source>
         <translation>Einmalig um</translation>
     </message>
@@ -1671,7 +1676,7 @@ Zugriff: Schreiben (neues Skript).</translation>
         <translation>MCP-Agent führt %1 als %2 aus</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaContainer.cpp" line="105"/>
+        <location filename="../Lua/LuaContainer.cpp" line="106"/>
         <source>none</source>
         <translation>keine</translation>
     </message>

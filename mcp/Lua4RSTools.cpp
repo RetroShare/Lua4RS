@@ -636,7 +636,8 @@ void addTriggerTools(McpProtocol& p, LuaCore* core)
                                     { "amount", QJsonObject{ { "type", "integer" }, { "minimum", 1 } } },
                                     { "unit", QJsonObject{ { "type", "string" }, { "enum", unitNames } } } } },
                                 { "required", QJsonArray{ "amount", "unit" } } } },
-        { "once", stringProperty("Run once at this local time, ISO 8601, e.g. 2026-11-19T08:00:00") },
+        { "once", stringProperty("Run once at this local time, ISO 8601, e.g. 2026-11-19T08:00:00; "
+                                         "up to 15 minutes late if busy or RetroShare restarted, later it is skipped") },
         { "startup", QJsonObject{ { "type", "boolean" }, { "description", "Run when RetroShare starts" } } },
         { "shutdown", QJsonObject{ { "type", "boolean" }, { "description", "Run when RetroShare shuts down" } } },
         { "events", QJsonObject{ { "type", "array" }, { "items", QJsonObject{ { "type", "string" }, { "enum", eventNames } } },

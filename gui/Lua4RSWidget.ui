@@ -422,6 +422,9 @@ Your results appear in Output below.</string>
                    <layout class="QHBoxLayout" name="onceRow">
                     <item>
                      <widget class="QCheckBox" name="cb_once">
+                      <property name="toolTip">
+                       <string>Runs at this time, or up to 15 minutes later if Lua4RS is busy or RetroShare was restarted just then.</string>
+                      </property>
                       <property name="text">
                        <string>Run once at</string>
                       </property>
