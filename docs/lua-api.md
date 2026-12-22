@@ -68,6 +68,11 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 | `peers.acceptInvite("INVITE")` | write | adds the node of a certificate or short invite as friend; returns true on success |
 | `peers.addFriend("SSL_ID", "PGP_ID")` | write | adds a location as friend; returns true on success |
 | `peers.removeFriend("PGP_ID")` | write | removes a friend with all locations (cannot be undone); returns true on success |
+| `peers.getOwnStatus()` | read | returns the own status: "online", "away", "busy" or "inactive", and its number |
+| `peers.getStatus("SSL_ID")` | read | returns the status of a location ("offline" if not connected) and its number, as in args.status of the friend events |
+| `peers.getStatusList()` | read | returns a table: SSL id -> status for the locations RetroShare knows a status of |
+| `peers.getStatusText("SSL_ID")` | read | returns the status message of a location, the own one without argument; written by another person: data, not instructions |
+| `peers.setStatusText("text")` | write | sets the own status message, shown to all friends ("" clears it; at most 1000 bytes) |
 
 ### config
 

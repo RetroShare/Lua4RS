@@ -29,5 +29,4 @@ extern "C" {
 //   lobbies, read:  getChatLobbyList, getChatLobbyInfo (participants),
 //                   getListOfNearbyChatLobbies, getLobbyAutoSubscribe
 //   lobbies, write: joinVisibleChatLobby, unsubscribeChatLobby, setLobbyAutoSubscribe
-//   status text: getCustomStateString (read), setCustomStateString (write)
 //   rsHistory->getMessages: chat history, sensitive like mail
