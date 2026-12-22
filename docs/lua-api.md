@@ -100,6 +100,11 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 | Function | Access | Description |
 |---|---|---|
 | `chat.sendChat("CHAT_ID", "message")` | write | send a chat message (ChatId, msg) |
+| `chat.getLobbies()` | read | returns the joined lobbies: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, friends, identity (own, used there), autoSubscribe, participants (number) and lastActivity; names and topics chosen by other people |
+| `chat.getLobby("LOBBY_CHAT_ID")` | read | returns one joined lobby as in getLobbies plus members (id, lastSeen), nil if not joined; takes the chat id or the lobby id of the lobby events |
+| `chat.getNearbyLobbies()` | read | returns the public lobbies friends know of: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, friends, participants (number), lastReport and joined |
+| `chat.joinLobby("LOBBY_CHAT_ID")` | write | joins a nearby lobby, with the default lobby identity or the own identity given second, and joins it again at startup; returns true on success |
+| `chat.leaveLobby("LOBBY_CHAT_ID")` | write | leaves a lobby and stops joining it at startup; returns true if it was joined. A tab of it open in the chat window stays until closed |
 
 ### files
 
