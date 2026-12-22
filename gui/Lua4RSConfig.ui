@@ -6,82 +6,89 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>341</width>
-    <height>237</height>
+    <width>480</width>
+    <height>300</height>
    </rect>
   </property>
-  <property name="windowTitle">
-   <string>Form</string>
-  </property>
-  <widget class="QGroupBox" name="gb_tickThread">
-   <property name="geometry">
-    <rect>
-     <x>10</x>
-     <y>10</y>
-     <width>180</width>
-     <height>93</height>
-    </rect>
-   </property>
-   <property name="title">
-    <string>tick options</string>
-   </property>
-   <layout class="QGridLayout" name="gridLayout">
-    <item row="0" column="0">
-     <widget class="QLabel" name="l_startupEvent">
-      <property name="text">
-       <string>startup event</string>
-      </property>
-     </widget>
-    </item>
-    <item row="0" column="3">
-     <widget class="QLabel" name="l_startupEventUnit">
-      <property name="text">
-       <string>s</string>
-      </property>
-     </widget>
-    </item>
-    <item row="1" column="0">
-     <widget class="QLabel" name="l_tickInterval">
-      <property name="text">
-       <string>tick interval</string>
-      </property>
-     </widget>
-    </item>
-    <item row="1" column="3">
-     <widget class="QLabel" name="l_tickIntervalUnit">
-      <property name="text">
-       <string>s</string>
-      </property>
-     </widget>
-    </item>
-    <item row="0" column="2">
-     <widget class="QSpinBox" name="sb_tickInterval">
-      <property name="whatsThis">
-       <string>this lets you choose after how many seconds a tick event is triggered</string>
-      </property>
-      <property name="minimum">
-       <number>1</number>
-      </property>
-      <property name="maximum">
-       <number>60</number>
-      </property>
-     </widget>
-    </item>
-    <item row="1" column="2">
-     <widget class="QSpinBox" name="sb_starupEvent">
-      <property name="whatsThis">
-       <string>This lets you choose after how many seconds the startup event is triggered</string>
-      </property>
-      <property name="minimum">
-       <number>1</number>
-      </property>
-      <property name="maximum">
-       <number>120</number>
-      </property>
-     </widget>
-    </item>
-   </layout>
-  </widget>
+  <layout class="QVBoxLayout" name="pageLayout">
+   <item>
+    <widget class="QGroupBox" name="gb_startup">
+     <property name="title">
+      <string>Startup trigger</string>
+     </property>
+     <layout class="QVBoxLayout" name="startupLayout">
+      <item>
+       <layout class="QHBoxLayout" name="startupRow">
+        <item>
+         <widget class="QLabel" name="l_startupBefore">
+          <property name="text">
+           <string>Run startup scripts</string>
+          </property>
+          <property name="buddy">
+           <cstring>sb_startupDelay</cstring>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QSpinBox" name="sb_startupDelay">
+          <property name="suffix">
+           <string> s</string>
+          </property>
+          <property name="minimum">
+           <number>0</number>
+          </property>
+          <property name="maximum">
+           <number>300</number>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="l_startupAfter">
+          <property name="text">
+           <string>after RetroShare starts</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="startupSpacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+         </spacer>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QLabel" name="l_startupHint">
+        <property name="text">
+         <string>For scripts with the trigger “When RetroShare starts” (Automation tab). Takes effect the next time RetroShare starts. Right after the start RetroShare may not know all identities yet, so sending mail can fail; scripts that send mail should try again on a timer.</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="l_elsewhere">
+     <property name="text">
+      <string>Everything else is set in the Lua4RS window: triggers per script in the Automation tab, access levels with Approve…, and the endpoint for coding agents in the MCP tab.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <spacer name="pageSpacer">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+    </spacer>
+   </item>
+  </layout>
  </widget>
  <resources/>
  <connections/>

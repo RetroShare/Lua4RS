@@ -187,20 +187,25 @@ Then click Run. See Example → Examples → canvasDemo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/CanvasWidget.cpp" line="133"/>
-        <source>Copy image</source>
+        <location filename="../gui/CanvasWidget.cpp" line="139"/>
+        <source>Copy image (%1 × %2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../gui/CanvasWidget.cpp" line="140"/>
+        <source>Copy image, larger (%1 × %2)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>Lua4RS</name>
     <message>
-        <location filename="../Lua4RSPlugin.cpp" line="176"/>
+        <location filename="../Lua4RSPlugin.cpp" line="188"/>
         <source>This plugin provides Lua scripting capabilities to RetroShare.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua4RSPlugin.cpp" line="186"/>
+        <location filename="../Lua4RSPlugin.cpp" line="198"/>
         <source>Lua4RS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -208,44 +213,38 @@ Then click Run. See Example → Examples → canvasDemo.</source>
 <context>
     <name>Lua4RSConfig</name>
     <message>
-        <location filename="../gui/Lua4RSConfig.ui" line="14"/>
-        <source>Form</source>
+        <location filename="../gui/Lua4RSConfig.ui" line="17"/>
+        <source>Startup trigger</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSConfig.ui" line="26"/>
-        <source>tick options</source>
+        <location filename="../gui/Lua4RSConfig.ui" line="25"/>
+        <source>Run startup scripts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSConfig.ui" line="73"/>
-        <source>This lets you choose after how many seconds the startup event is triggered</source>
+        <location filename="../gui/Lua4RSConfig.ui" line="35"/>
+        <source> s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSConfig.ui" line="46"/>
-        <source>tick interval</source>
+        <location filename="../gui/Lua4RSConfig.ui" line="48"/>
+        <source>after RetroShare starts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSConfig.ui" line="39"/>
-        <location filename="../gui/Lua4RSConfig.ui" line="53"/>
-        <source>s</source>
+        <location filename="../gui/Lua4RSConfig.ui" line="64"/>
+        <source>For scripts with the trigger “When RetroShare starts” (Automation tab). Takes effect the next time RetroShare starts. Right after the start RetroShare may not know all identities yet, so sending mail can fail; scripts that send mail should try again on a timer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSConfig.ui" line="60"/>
-        <source>this lets you choose after how many seconds a tick event is triggered</source>
+        <location filename="../gui/Lua4RSConfig.ui" line="77"/>
+        <source>Everything else is set in the Lua4RS window: triggers per script in the Automation tab, access levels with Approve…, and the endpoint for coding agents in the MCP tab.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../gui/Lua4RSConfig.ui" line="32"/>
-        <source>startup event</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../gui/Lua4RSConfig.h" line="32"/>
-        <source>NOBODY WILL HELP YOU :O</source>
+        <location filename="../gui/Lua4RSConfig.cpp" line="30"/>
+        <source>&lt;h1&gt;Lua4RS&lt;/h1&gt;&lt;p&gt;Lua4RS runs Lua scripts inside RetroShare. Write and test them in the Lua4RS window.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Startup trigger&lt;/b&gt;: scripts with the trigger &lt;i&gt;When RetroShare starts&lt;/i&gt; run this many seconds after RetroShare has started. A change takes effect at the next start.&lt;/p&gt;&lt;p&gt;Timers, events and the other triggers are set per script in the &lt;b&gt;Automation&lt;/b&gt; tab. What a script may do is shown in the &lt;b&gt;Access&lt;/b&gt; column and changed with &lt;b&gt;Approve…&lt;/b&gt;. The endpoint for coding agents is in the &lt;b&gt;MCP&lt;/b&gt; tab.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1664,36 +1663,6 @@ Access: Write (new script).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua4RSPlugin.cpp" line="161"/>
-        <source>&lt;h3&gt;RetroShare Lua4RS plugin&lt;/h3&gt;&lt;br/&gt;  * Contributors: sehraf, far*call&lt;br/&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../Lua4RSPlugin.cpp" line="162"/>
-        <source>&lt;br/&gt;The Lua4Rs plugin lets you interact with RetroShare.&lt;br/&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../Lua4RSPlugin.cpp" line="163"/>
-        <source>&lt;br/&gt;It exposes most RetroShare functions to Lua and provides a trigger system.&lt;br/&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../Lua4RSPlugin.cpp" line="164"/>
-        <source>&lt;br/&gt;You can write scripts that react to events (from RetroShare) &lt;br/&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../Lua4RSPlugin.cpp" line="165"/>
-        <source>&lt;br/&gt;like a friend comes online or you received a new message plus lots more.&lt;br/&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../Lua4RSPlugin.cpp" line="166"/>
-        <source>&lt;br/&gt;With access to most RetroShare functions, you can do the same in the Lua language as you can do in C++.&lt;br/&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../gui/FunctionBrowser.h" line="12"/>
         <source>JSON API endpoints</source>
         <translation type="unfinished"></translation>
@@ -1741,6 +1710,36 @@ Access: Write (new script).</source>
     <message>
         <location filename="../gui/FunctionBrowser.h" line="66"/>
         <source>[read] </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua4RSPlugin.cpp" line="164"/>
+        <source>&lt;h3&gt;Lua4RS %1&lt;/h3&gt;&lt;p&gt;Lua scripting for RetroShare, with %2.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua4RSPlugin.cpp" line="166"/>
+        <source>&lt;p&gt;Scripts can run on their own: on a timer, when RetroShare starts or closes, or when something happens, for example a friend comes online or a mail arrives. They can also draw charts.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua4RSPlugin.cpp" line="169"/>
+        <source>&lt;p&gt;Every script runs with an access level: &lt;b&gt;Read-only&lt;/b&gt; reads RetroShare, &lt;b&gt;Write&lt;/b&gt; may also send chat and mail and change settings, &lt;b&gt;Trusted&lt;/b&gt; has full Lua, files and the JSON API. Only you approve a level, and only for the exact code: a changed script runs read-only until you approve it again.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua4RSPlugin.cpp" line="173"/>
+        <source>&lt;p&gt;A coding agent such as Claude Code can read, write and test scripts through the MCP endpoint (MCP tab in the Lua4RS window). It cannot approve scripts.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua4RSPlugin.cpp" line="175"/>
+        <source>&lt;p&gt;Contributors: sehraf, far*call, defnax and others&lt;br/&gt;&lt;a href=&quot;https://github.com/RetroShare/Lua4RS&quot;&gt;github.com/RetroShare/Lua4RS&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua4RSPlugin.cpp" line="177"/>
+        <source>About Lua4RS</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

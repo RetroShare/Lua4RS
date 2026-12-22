@@ -157,13 +157,25 @@ QDialog *Lua4RSPlugin::qt_about_page() const
     {
         about_dialog = new QMessageBox();
 
-        QString text;
-        text += QObject::tr("<h3>RetroShare Lua4RS plugin</h3><br/>  * Contributors: sehraf, far*call<br/>");
-        text += QObject::tr("<br/>The Lua4Rs plugin lets you interact with RetroShare.<br/>");
-        text += QObject::tr("<br/>It exposes most RetroShare functions to Lua and provides a trigger system.<br/>");
-        text += QObject::tr("<br/>You can write scripts that react to events (from RetroShare) <br/>");
-        text += QObject::tr("<br/>like a friend comes online or you received a new message plus lots more.<br/>");
-        text += QObject::tr("<br/>With access to most RetroShare functions, you can do the same in the Lua language as you can do in C++.<br/>");
+        QString version = QString("%1.%2.%3").arg(LUA4RS_MAJOR).arg(LUA4RS_MINOR).arg(LUA4RS_BUILD);
+        // RetroShare's Plugins page shows the commit as a decimal number
+        if(LUA4RS_COMMIT) version += QString(" (%1)").arg(uint(LUA4RS_COMMIT), 7, 16, QChar('0'));
+
+        QString text = QObject::tr("<h3>Lua4RS %1</h3><p>Lua scripting for RetroShare, with %2.</p>")
+                           .arg(version, QString::fromLatin1(LUA_RELEASE));
+        text += QObject::tr("<p>Scripts can run on their own: on a timer, when RetroShare starts or closes, "
+                            "or when something happens, for example a friend comes online or a mail arrives. "
+                            "They can also draw charts.</p>");
+        text += QObject::tr("<p>Every script runs with an access level: <b>Read-only</b> reads RetroShare, "
+                            "<b>Write</b> may also send chat and mail and change settings, <b>Trusted</b> "
+                            "has full Lua, files and the JSON API. Only you approve a level, and only for the "
+                            "exact code: a changed script runs read-only until you approve it again.</p>");
+        text += QObject::tr("<p>A coding agent such as Claude Code can read, write and test scripts through "
+                            "the MCP endpoint (MCP tab in the Lua4RS window). It cannot approve scripts.</p>");
+        text += QObject::tr("<p>Contributors: sehraf, far*call, defnax and others<br/>"
+                            "<a href=\"https://github.com/RetroShare/Lua4RS\">github.com/RetroShare/Lua4RS</a></p>");
+        about_dialog->setWindowTitle(QObject::tr("About Lua4RS"));
+        about_dialog->setTextFormat(Qt::RichText);
         about_dialog->setText(text);
         about_dialog->setStandardButtons(QMessageBox::Ok);
     }

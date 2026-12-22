@@ -129,10 +129,18 @@ void CanvasWidget::paintEvent(QPaintEvent*)
 void CanvasWidget::contextMenuEvent(QContextMenuEvent* event)
 {
     if(_drawing.size.isEmpty()) return;
+    // Its own size, e.g. for a chat; twice that is sharp on high-DPI screens and
+    // in documents (the longer side at most 4096 pixels).
+    const QSize size = _drawing.size.toSize();
+    const int longer = qMax(size.width(), size.height());
+    const int larger = qMin(2 * longer, 4096);
+    const QSize largerSize = (QSizeF(size) * (qreal(larger) / longer)).toSize();
     QMenu menu(this);
-    QAction* copy = menu.addAction(tr("Copy image"));
-    if(menu.exec(event->globalPos()) != copy) return;
-    // Twice the drawing's size (sharp on high-DPI screens and in documents),
-    // the longer side at most 4096 pixels.
-    QGuiApplication::clipboard()->setImage(renderLuaDrawing(_drawing, 4096));
+    menu.addAction(tr("Copy image (%1 × %2)").arg(size.width()).arg(size.height()));
+    QAction* twice = larger > longer ? menu.addAction(tr("Copy image, larger (%1 × %2)")
+                                                     .arg(largerSize.width()).arg(largerSize.height()))
+                                     : nullptr;
+    const QAction* chosen = menu.exec(event->globalPos());
+    if(!chosen) return;
+    QGuiApplication::clipboard()->setImage(renderLuaDrawing(_drawing, chosen == twice ? larger : longer));
 }

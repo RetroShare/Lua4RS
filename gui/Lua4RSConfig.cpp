@@ -10,8 +10,9 @@ Lua4RSConfig::Lua4RSConfig(QWidget *parent) :
 {
     ui->setupUi(this);
 
-    connect(ui->sb_starupEvent, QOverload<int>::of(&QSpinBox::valueChanged), this, &Lua4RSConfig::startUpChanged);
-    connect(ui->sb_tickInterval, QOverload<int>::of(&QSpinBox::valueChanged), this, &Lua4RSConfig::tickIntervalChanged);
+    connect(ui->sb_startupDelay, QOverload<int>::of(&QSpinBox::valueChanged), this, [](int seconds) {
+        L4R::L4RConfig->setSecondsToStarUpEvent(uint(seconds));
+    });
 }
 
 Lua4RSConfig::~Lua4RSConfig()
@@ -21,23 +22,16 @@ Lua4RSConfig::~Lua4RSConfig()
 
 void Lua4RSConfig::load()
 {
-    whileBlocking(ui->sb_starupEvent)->setValue(L4R::L4RConfig->getSecondsToStarUpEvent());
-    whileBlocking(ui->sb_tickInterval)->setValue(L4R::L4RConfig->getTickIntervalInSeconds());
+    whileBlocking(ui->sb_startupDelay)->setValue(int(L4R::L4RConfig->getSecondsToStarUpEvent()));
 }
 
-bool Lua4RSConfig::save(QString& /*errmsg*/)
+QString Lua4RSConfig::helpText() const
 {
-    L4R::L4RConfig->setSecondsToStarUpEvent(ui->sb_starupEvent->value());
-    L4R::L4RConfig->setTickIntervalInSeconds(ui->sb_tickInterval->value());
-    return true;
-}
-
-void Lua4RSConfig::startUpChanged(int)
-{
-    L4R::L4RConfig->setSecondsToStarUpEvent(ui->sb_starupEvent->value());
-}
-
-void Lua4RSConfig::tickIntervalChanged(int)
-{
-    L4R::L4RConfig->setTickIntervalInSeconds(ui->sb_tickInterval->value());
+    return tr("<h1>Lua4RS</h1>"
+              "<p>Lua4RS runs Lua scripts inside RetroShare. Write and test them in the Lua4RS window.</p>"
+              "<p><b>Startup trigger</b>: scripts with the trigger <i>When RetroShare starts</i> run this many "
+              "seconds after RetroShare has started. A change takes effect at the next start.</p>"
+              "<p>Timers, events and the other triggers are set per script in the <b>Automation</b> tab. "
+              "What a script may do is shown in the <b>Access</b> column and changed with <b>Approve…</b>. "
+              "The endpoint for coding agents is in the <b>MCP</b> tab.</p>");
 }

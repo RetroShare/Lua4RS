@@ -25,9 +25,7 @@ public:
     virtual McpServer* mcpServer() = 0;
 
     // config
-    virtual uint getTickIntervalInSeconds() const = 0;
-    virtual void setTickIntervalInSeconds(const uint &value) = 0;
-
+    // Delay of the startup trigger; read when RetroShare starts.
     virtual uint getSecondsToStarUpEvent() const = 0;
     virtual void setSecondsToStarUpEvent(const uint &value) = 0;
 };

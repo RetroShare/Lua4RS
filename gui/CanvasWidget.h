@@ -28,7 +28,7 @@ public:
 
 protected:
     void paintEvent(QPaintEvent* event) override;
-    // "Copy image": the drawing at twice its size, on white (like the MCP image)
+    // "Copy image" on white (like the MCP image), at its own or twice its size
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:

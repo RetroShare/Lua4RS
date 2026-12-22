@@ -1,4 +1,3 @@
-#include <iostream>
 #include <sstream>
 #include <algorithm>
 
@@ -12,7 +11,11 @@
 #include "mcp/McpServer.h"
 #endif
 
+#include "util/rsdebug.h"
+
 #define L4RCONFIG_TIMER_STARTUP "L4RCONFIG_TIMER_STARTUP"
+// Old setting (tick interval), no longer used: timers are checked every
+// second, a longer interval only made them late and could skip "once".
 #define L4RCONFIG_TIMER_TICK    "L4RCONFIG_TIMER_TICK"
 
 /* DEFINE INTERFACE POINTER! */
@@ -25,9 +28,7 @@ p3Lua4RS::p3Lua4RS() :
     _startUpEventTriggered( false ),
     _luaCore(new LuaCore())
 {
-    // setup defaults
-    _secondsToStarUpEvent = 5;
-    _tickIntervalInSeconds = 1;
+    _secondsToStarUpEvent = 15; // RetroShare needs a while to load identities, lobbies, ...
 
     // Script approvals live in this (signed + encrypted) config.
     _luaCore->trustStore().setChangedCallback([this]() { IndicateConfigChanged(); });
@@ -91,15 +92,12 @@ uint pop_uint_value(const std::string& s)
 
 bool p3Lua4RS::saveList(bool& cleanup, std::list<RsItem*>& lst)
 {
-    std::cout << "[Lua] p3Lua4RS::saveList" << std::endl;
-
     // VOIP has it set to true -> can't be that wrong ....
     cleanup = true;
 
     RsConfigKeyValueSet *vitem = new RsConfigKeyValueSet;
 
     vitem->tlvkvs.pairs.push_back(push_int_value(L4RCONFIG_TIMER_STARTUP, _secondsToStarUpEvent));
-    vitem->tlvkvs.pairs.push_back(push_int_value(L4RCONFIG_TIMER_TICK,    _tickIntervalInSeconds));
 
     auto keyValues = _luaCore->trustStore().toKeyValues();
     for(const auto& kv : _luaCore->mcpSettings().toKeyValues()) keyValues.push_back(kv);
@@ -118,8 +116,6 @@ bool p3Lua4RS::saveList(bool& cleanup, std::list<RsItem*>& lst)
 
 bool p3Lua4RS::loadList(std::list<RsItem*>& load)
 {
-    std::cout << "[Lua] p3Lua4RS::loadList" << std::endl;
-
     for(std::list<RsItem*>::const_iterator it = load.begin(); it!=load.end(); ++it) {
         RsConfigKeyValueSet *vitem = dynamic_cast<RsConfigKeyValueSet*>(*it);
         if(vitem != NULL) {
@@ -127,13 +123,13 @@ bool p3Lua4RS::loadList(std::list<RsItem*>& load)
                 if(kit->key ==      L4RCONFIG_TIMER_STARTUP)
                     _secondsToStarUpEvent = std::max(0, pop_int_value(kit->value));
                 else if(kit->key == L4RCONFIG_TIMER_TICK)
-                    _tickIntervalInSeconds = std::max(1, pop_int_value(kit->value));
+                    ; // ignored, see above
                 else if(_luaCore->trustStore().fromKeyValue(kit->key, kit->value))
                     ; // script approval
                 else if(_luaCore->mcpSettings().fromKeyValue(kit->key, kit->value))
                     ; // MCP endpoint
                 else
-                    std::cerr << "[Lua] L4RConfig::loadList : unknown key: " << kit->key << std::endl;
+                    RS_WARN("unknown key: ", kit->key);
 	    }
 	}
 
@@ -168,8 +164,8 @@ void p3Lua4RS::threadTick()
         foundWork |= true;
     }
 
-    // tick each X second
-    if(_lastRun + _tickIntervalInSeconds <= (uint)time(0))
+    // timer tick every second
+    if(_lastRun + 1 <= time(0))
     {
         struct LuaEvent *e = new LuaEvent();
         e->eventId = L4R_TIMERTICK;
@@ -199,17 +195,6 @@ LuaCore *p3Lua4RS::getCore()
 McpServer* p3Lua4RS::mcpServer()
 {
     return _mcp;
-}
-
-uint p3Lua4RS::getTickIntervalInSeconds() const
-{
-    return _tickIntervalInSeconds;
-}
-
-void p3Lua4RS::setTickIntervalInSeconds(const uint& value)
-{
-    _tickIntervalInSeconds = std::max(1u, value);
-    IndicateConfigChanged();
 }
 
 uint p3Lua4RS::getSecondsToStarUpEvent() const

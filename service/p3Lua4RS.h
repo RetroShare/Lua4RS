@@ -29,15 +29,12 @@ public:
     LuaCore *getCore();
     // nullptr if built without JSON API support (no MCP endpoint)
     McpServer* mcpServer();
-    uint getTickIntervalInSeconds() const;
-    void setTickIntervalInSeconds(const uint &value);
     uint getSecondsToStarUpEvent() const;
     void setSecondsToStarUpEvent(const uint &value);
 
 private:
     // tick thread
     std::atomic<uint> _secondsToStarUpEvent;
-    std::atomic<uint> _tickIntervalInSeconds;
     time_t      _lastRun;
     time_t      _initTime;
     bool        _startUpEventTriggered;

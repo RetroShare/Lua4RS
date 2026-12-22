@@ -40,7 +40,7 @@ There is one `lua_State`. Only the worker thread runs Lua.
 
 | Thread | Does |
 |---|---|
-| **Lua worker** (`p3Lua4RS::threadTick`) | Every tick: queue a timer event once per interval, then take *one* item from `LuaCore::processEventQueue`: a manual run from the editor first, then agent runs, then RetroShare events. Sleeps 250 ms when idle. |
+| **Lua worker** (`p3Lua4RS::threadTick`) | Every tick: queue a timer event once a second (and the startup event after the configured delay), then take *one* item from `LuaCore::processEventQueue`: a manual run from the editor first, then agent runs, then RetroShare events. Sleeps 250 ms when idle. |
 | **GUI thread** | Editor, script list, saving scripts and approvals. All changes to scripts on disk happen here, including those requested over MCP. |
 | **RetroShare event threads** | `Lua4RSNotify::handleEvent` turns an `RsEvent` into a `LuaEvent` and queues it. Never runs Lua. |
 | **JSON API thread** (restbed) | Runs MCP requests. Read tools answer directly. Write tools hand their work to the GUI thread (`mcpRunOnThreadOf`, 5 s, then abandoned and reported as not applied). `run_script` queues an agent run and waits for the worker (15 s, abandoned if it has not started yet). |
