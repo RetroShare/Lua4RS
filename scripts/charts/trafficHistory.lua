@@ -15,6 +15,7 @@
 local DAYS = 30 -- days kept and shown
 local TOP = 10  -- friends in the list next to the chart
 local KEEP = 25 -- friends kept per day (the rest is added up as "others"; keeps the store small)
+local ANONYMOUS = false -- true: "Friend 1", "Friend 2", ... instead of names, e.g. to share the chart
 
 local INK, MUTED, GRID = "#222222", "#888888", "#e2e2e2"
 local RECEIVED, SENT = "#257de0", "#f47230"
@@ -130,7 +131,8 @@ table.sort(ranking, function(a, b)
     return a.friend < b.friend
 end)
 
-local function friendName(friend)
+local function friendName(friend, rank)
+    if ANONYMOUS then return "Friend " .. rank end
     local name = peers.getGPGName(friend)
     if name == nil or name == "" then name = peers.getPeerName(friend) end
     if name == nil or name == "" then return "former friend " .. friend:sub(1, 8) end
@@ -202,7 +204,7 @@ end
 for i = 1, math.min(TOP, #ranking) do
     local total = ranking[i]
     local y = 112 + i * 22
-    canvas.text(RX, y, shorten(friendName(total.friend), 13), INK, 12)
+    canvas.text(RX, y, shorten(friendName(total.friend, i), 13), INK, 12)
     local wIn, wOut = BW * total.received / most, BW * total.sent / most
     if wIn > 0 then canvas.rect(RX + NAME, y - 7, math.max(1, wIn), 14, RECEIVED) end
     if wOut > 0 then canvas.rect(RX + NAME + wIn + (wIn > 0 and 2 or 0), y - 7, math.max(1, wOut), 14, SENT) end
@@ -223,7 +225,7 @@ if #ranking > 0 then
     rs.print(string.format("Friends with the most traffic (%d days):", DAYS))
     for i = 1, math.min(TOP, #ranking) do
         local total = ranking[i]
-        rs.print(string.format("%2d. %-24s received %10s  sent %10s", i, shorten(friendName(total.friend), 24),
+        rs.print(string.format("%2d. %-24s received %10s  sent %10s", i, shorten(friendName(total.friend, i), 24),
                  bytes(total.received), bytes(total.sent)))
     end
 end
