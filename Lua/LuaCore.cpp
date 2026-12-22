@@ -194,6 +194,11 @@ const std::vector<LuaBinding> kBindings = {
     { "config", "setMaxDataRates(1000, 100)",  W, config_setMaxDataRates,     QT_TRANSLATE_NOOP("LuaBindings", "sets max down-/upload bandwidth in kB") },
     { "config", "getMaxDataRates()",           R, config_getMaxDataRates,     QT_TRANSLATE_NOOP("LuaBindings", "gets max down-/upload bandwidth in kB") },
     { "config", "getCurrentDataRates()",       R, config_getCurrentDataRates, QT_TRANSLATE_NOOP("LuaBindings", "gets current down-/upload bandwidth in kB") },
+    { "config", "getTrafficSum()",             R, config_getTrafficSum,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the bytes received and sent since RetroShare started") },
+    { "config", "getAllBandwidthRates()",      R, config_getAllBandwidthRates,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns a table: SSL id of each connected friend -> rateIn, rateOut (kB/s) and "
+          "totalIn, totalOut (bytes over the current connection; may start again at 0 after a reconnect)") },
 
     { "disc", "getDiscFriends(\"SSL_ID\")",    R, disc_getDiscFriends,      QT_TRANSLATE_NOOP("LuaBindings", "gets discovery info for an SSL id") },
     { "disc", "getDiscPgpFriends(\"PGP_ID\")", R, disc_getDiscPgpFriends,   QT_TRANSLATE_NOOP("LuaBindings", "gets discovery info for a PGP id") },

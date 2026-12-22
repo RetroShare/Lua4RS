@@ -78,6 +78,8 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 | `config.setMaxDataRates(1000, 100)` | write | sets max down-/upload bandwidth in kB |
 | `config.getMaxDataRates()` | read | gets max down-/upload bandwidth in kB |
 | `config.getCurrentDataRates()` | read | gets current down-/upload bandwidth in kB |
+| `config.getTrafficSum()` | read | returns the bytes received and sent since RetroShare started |
+| `config.getAllBandwidthRates()` | read | returns a table: SSL id of each connected friend -> rateIn, rateOut (kB/s) and totalIn, totalOut (bytes over the current connection; may start again at 0 after a reconnect) |
 
 ### disc
 
