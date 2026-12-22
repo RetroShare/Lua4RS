@@ -746,6 +746,11 @@ Zugriff: Nur lesen (basiert auf einem Skript, das der Agent gelöscht hat).</tra
         <translation>Zeichnung</translation>
     </message>
     <message>
+        <location filename="../gui/Lua4RSWidget.cpp" line="144"/>
+        <source>Charts</source>
+        <translation>Diagramme</translation>
+    </message>
+    <message>
         <location filename="../gui/Lua4RSWidget.cpp" line="271"/>
         <source>(older or changed version of an example)</source>
         <translation>(ältere oder geänderte Version eines Beispiels)</translation>

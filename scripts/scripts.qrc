@@ -1,6 +1,6 @@
 <RCC>
     <!-- Scripts compiled into the plugin, listed under Example (one submenu per prefix,
-         see Lua/BundledScripts.h). Only "examples" is installed into a new profile (once).
+         see Lua/BundledScripts.h). Only "charts" and "examples" are installed into a new profile (once).
          File names must be unique across all groups. Shipping a script does not approve it. -->
     <qresource prefix="/lua4rs/scripts/ready">
         <file alias="autoPermissions.lua">ready/autoPermissions.lua</file>
@@ -8,15 +8,17 @@
         <file alias="syncFriends.lua">ready/syncFriends.lua</file>
         <file alias="updateCheck.lua">ready/updateCheck.lua</file>
     </qresource>
+    <qresource prefix="/lua4rs/scripts/charts">
+        <file alias="canvasDemo.lua">charts/canvasDemo.lua</file>
+        <file alias="friendsVersionOverview.lua">charts/friendsVersionOverview.lua</file>
+        <file alias="ipOverview.lua">charts/ipOverview.lua</file>
+        <file alias="lastSeen.lua">charts/lastSeen.lua</file>
+        <file alias="onlineHistory.lua">charts/onlineHistory.lua</file>
+    </qresource>
     <qresource prefix="/lua4rs/scripts/examples">
-        <file alias="canvasDemo.lua">examples/canvasDemo.lua</file>
         <file alias="chatBot.lua">examples/chatBot.lua</file>
         <file alias="discOverviewBot.lua">examples/discOverviewBot.lua</file>
-        <file alias="friendsVersionOverview.lua">examples/friendsVersionOverview.lua</file>
-        <file alias="ipOverview.lua">examples/ipOverview.lua</file>
-        <file alias="lastSeen.lua">examples/lastSeen.lua</file>
         <file alias="offlineChecker.lua">examples/offlineChecker.lua</file>
-        <file alias="onlineHistory.lua">examples/onlineHistory.lua</file>
         <file alias="simpleDownloadBot.lua">examples/simpleDownloadBot.lua</file>
         <file alias="speedControl.lua">examples/speedControl.lua</file>
     </qresource>

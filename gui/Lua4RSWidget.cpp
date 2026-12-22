@@ -141,7 +141,7 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
     examples->addAction(tr("List friends with the JSON API"), this, &Lua4RSWidget::newApiExample);
     examples->addSeparator();
     // Translations of BundledScripts::groups() titles.
-    (void)QT_TR_NOOP("Ready to use"); (void)QT_TR_NOOP("Examples"); (void)QT_TR_NOOP("Trusted only");
+    (void)QT_TR_NOOP("Ready to use"); (void)QT_TR_NOOP("Charts"); (void)QT_TR_NOOP("Examples"); (void)QT_TR_NOOP("Trusted only");
     for(const BundledScripts::Group& group : BundledScripts::groups())
     {
         auto submenu = examples->addMenu(tr(group.title));

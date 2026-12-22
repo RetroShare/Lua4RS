@@ -733,6 +733,11 @@ Access: Read-only (based on a script the agent deleted).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../gui/Lua4RSWidget.cpp" line="144"/>
+        <source>Charts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../gui/Lua4RSWidget.cpp" line="271"/>
         <source>(older or changed version of an example)</source>
         <translation type="unfinished"></translation>

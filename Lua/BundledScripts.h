@@ -19,6 +19,7 @@ inline const QList<Group>& groups()
 {
     static const QList<Group> list = {
         { "ready", "Ready to use" },
+        { "charts", "Charts" },
         { "examples", "Examples" },
         { "trusted", "Trusted only" },
     };
@@ -71,25 +72,35 @@ inline QString summary(const QByteArray& code)
     return lines.join(' ');
 }
 
-// Installs the "examples" group, once per profile. Never replaces user files
-// or resurrects deleted examples.
+// Groups installed into a new profile.
+inline const QList<const char*>& installedGroups()
+{
+    static const QList<const char*> list = { "charts", "examples" };
+    return list;
+}
+
+// Installs installedGroups(), once per profile. Never replaces user files or
+// resurrects deleted examples.
 inline bool install(const QString& path, QString& error)
 {
     QDir directory(path);
     if(directory.exists(".bundled-examples-installed")) return true;
     if(!QDir().mkpath(path)) { error = "Cannot create script directory: " + path; return false; }
-    const auto scripts = names("examples");
-    if(scripts.isEmpty()) { error = "Bundled script resources are missing"; return false; }
-    for(const QString& name : scripts)
+    for(const char* folder : installedGroups())
+        if(names(folder).isEmpty()) { error = "Bundled script resources are missing"; return false; }
+    for(const char* folder : installedGroups())
     {
-        const QString target = directory.filePath(name);
-        // Preserve both user code and any settings left by a deleted script.
-        if(QFileInfo::exists(target) || QFileInfo::exists(directory.filePath(name + ".ini"))) continue;
-        QFile source(folderPath("examples") + "/" + name);
-        if(!source.copy(target)) { error = "Cannot install example: " + target; return false; }
-        // Resource copies inherit read-only permissions; scripts must be editable.
-        if(!QFile::setPermissions(target, QFile::permissions(target) | QFileDevice::WriteOwner))
-        { error = "Cannot make example writable: " + target; return false; }
+        for(const QString& name : names(folder))
+        {
+            const QString target = directory.filePath(name);
+            // Preserve both user code and any settings left by a deleted script.
+            if(QFileInfo::exists(target) || QFileInfo::exists(directory.filePath(name + ".ini"))) continue;
+            QFile source(folderPath(folder) + "/" + name);
+            if(!source.copy(target)) { error = "Cannot install example: " + target; return false; }
+            // Resource copies inherit read-only permissions; scripts must be editable.
+            if(!QFile::setPermissions(target, QFile::permissions(target) | QFileDevice::WriteOwner))
+            { error = "Cannot make example writable: " + target; return false; }
+        }
     }
     QSaveFile marker(directory.filePath(".bundled-examples-installed"));
     if(!marker.open(QIODevice::WriteOnly) || marker.write("1\n") != 2 || !marker.commit())

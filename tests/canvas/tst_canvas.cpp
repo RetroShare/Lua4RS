@@ -1,7 +1,7 @@
 // Tests for canvas.* (LuaCanvas) and its painter, no RetroShare needed.
 // Build: qmake canvas.pro && make && ./tst_canvas
 // Render a script to an image (sandbox-readonly, as in Lua4RS):
-//   ./tst_canvas --render ../../scripts/examples/canvasDemo.lua demo.png
+//   ./tst_canvas --render ../../scripts/charts/canvasDemo.lua demo.png
 #include <cstdio>
 #include <cstring>
 #include <string>
