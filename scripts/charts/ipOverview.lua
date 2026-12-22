@@ -1,7 +1,18 @@
--- IP overview: how many of your friends' addresses are IPv4 or IPv6, and
--- which protocol the connected friends use right now.
+-- IP overview: how your friends connect, as a chart in the Canvas tab. Left:
+-- all friend locations by network (clearnet, Tor, I2P). Right: the friends
+-- connected right now by IPv4, IPv6, Tor and I2P, split into incoming (they
+-- connected to you) and outgoing (you connected to them).
 --
 -- Click Run.   Access: read-only (works in the sandbox).
+
+local INK, GRID, MUTED = "#222222", "#dddddd", "#888888"
+local NETWORKS = { -- name, colour, label colour on the slice
+    { "Clearnet", "#257de0", "#ffffff" },
+    { "Tor", "#f47230", INK },
+    { "I2P", "#00b894", INK },
+    { "Tor/I2P, unknown", "#9e9e9e", INK },
+}
+local INCOMING, OUTGOING = "#6a4ce2", "#f2a600"
 
 local function ipType(address)
     if type(address) ~= "string" then return nil end
@@ -14,30 +25,154 @@ local function ipType(address)
     return nil
 end
 
-rs.clear()
-local known = { ipv4 = 0, ipv6 = 0 }
-local connected = { ipv4 = 0, ipv6 = 0 }
-local friendsWithIpv6 = 0
-local friends = peers.getFriendList() or {}
+-- Network of a location, by its Tor or I2P address (empty while RetroShare does not know it)
+local function network(details)
+    if not details.hiddenNode then return "Clearnet" end
+    local address = (details.hiddenNodeAddress or ""):lower()
+    if address:match("%.onion$") then return "Tor" end
+    if address:match("%.i2p$") then return "I2P" end
+    return "Tor/I2P, unknown"
+end
 
+-- How a connected location is connected right now
+local function transport(details)
+    if details.connectState == 6 then return "Tor" end -- RS_PEER_CONNECTSTATE_CONNECTED_TOR
+    if details.connectState == 7 then return "I2P" end -- RS_PEER_CONNECTSTATE_CONNECTED_I2P
+    if details.hiddenNode then
+        local kind = network(details)
+        return kind == "Tor/I2P, unknown" and "other" or kind
+    end
+    local kind = ipType(details.connectAddr)
+    return kind == "ipv4" and "IPv4" or kind == "ipv6" and "IPv6" or "other"
+end
+
+-- Collect
+local friends = peers.getFriendList() or {}
+local byNetwork, rows, connections, list = {}, {}, 0, {}
+local friendsWithIpv6 = 0
+for _, row in ipairs({ "IPv4", "IPv6", "Tor", "I2P", "other" }) do rows[row] = { incoming = 0, outgoing = 0 } end
 for _, id in ipairs(friends) do
     local details = peers.getPeerDetails(id)
     if details then
-        local hasIpv6 = false
+        local kind = network(details)
+        byNetwork[kind] = (byNetwork[kind] or 0) + 1
         for _, address in ipairs(details.ipAddressList or {}) do
-            local kind = ipType(address)
-            if kind then known[kind] = known[kind] + 1 end
-            if kind == "ipv6" then hasIpv6 = true end
+            if ipType(address) == "ipv6" then friendsWithIpv6 = friendsWithIpv6 + 1 break end
         end
-        if hasIpv6 then friendsWithIpv6 = friendsWithIpv6 + 1 end
-
         if peers.isOnline(id) then
-            local kind = ipType(details.connectAddr)
-            if kind then connected[kind] = connected[kind] + 1 end
+            local via = transport(details)
+            local direction = details.actAsServer and "incoming" or "outgoing"
+            rows[via][direction] = rows[via][direction] + 1
+            connections = connections + 1
+            local name = details.name or id
+            if (details.location or "") ~= "" then name = name .. " (" .. details.location .. ")" end
+            list[#list + 1] = string.format("%-5s %-8s %s", via, direction, name)
         end
     end
 end
 
-rs.print(#friends .. " friend locations, " .. friendsWithIpv6 .. " of them with an IPv6 address")
-rs.print("Known addresses:     IPv4 " .. known.ipv4 .. "   IPv6 " .. known.ipv6)
-rs.print("Connected right now: IPv4 " .. connected.ipv4 .. "   IPv6 " .. connected.ipv6)
+-- Axis maximum: 1, 2, 2.5 or 5 times a power of ten, at least value
+local function niceMax(value)
+    if value <= 0 then return 1 end
+    local power = 10 ^ math.floor(math.log(value, 10))
+    for _, factor in ipairs({ 1, 2, 2.5, 5, 10 }) do
+        if value <= factor * power then return factor * power end
+    end
+    return 10 * power
+end
+
+local W, H = 700, 340
+canvas.size(W, H)
+canvas.clear("#ffffff")
+canvas.text(W / 2, 24, "How your friends connect", INK, 18, "center")
+
+-- Left: pie of all locations by network, from 12 o'clock clockwise
+local CX, CY, R = 120, 185, 90
+canvas.text(175, 62, string.format("All %d locations, by network", #friends), INK, 13, "center")
+if #friends == 0 then
+    canvas.text(175, CY, "No friends yet.", MUTED, 14, "center")
+else
+    local slices = {}
+    for _, net in ipairs(NETWORKS) do
+        if (byNetwork[net[1]] or 0) > 0 then slices[#slices + 1] = { net, byNetwork[net[1]] } end
+    end
+    local angle = 90
+    for _, slice in ipairs(slices) do
+        local span = -360 * slice[2] / #friends
+        canvas.pie(CX, CY, R, angle, span, slice[1][2])
+        angle = angle + span
+    end
+    if #slices > 1 then -- a thin white gap between slices
+        angle = 90
+        for _, slice in ipairs(slices) do
+            local a = math.rad(angle)
+            canvas.line(CX, CY, CX + R * math.cos(a), CY - R * math.sin(a), "#ffffff", 2)
+            angle = angle - 360 * slice[2] / #friends
+        end
+    end
+    angle = 90
+    for _, slice in ipairs(slices) do
+        local span = -360 * slice[2] / #friends
+        if slice[2] / #friends >= 0.08 then
+            local middle = math.rad(angle + span / 2)
+            local d = #slices == 1 and 0 or 0.62 * R -- a full circle: label in the centre
+            canvas.text(CX + d * math.cos(middle), CY - d * math.sin(middle), tostring(slice[2]),
+                        slice[1][3], 13, "center")
+        end
+        angle = angle + span
+    end
+    for i, slice in ipairs(slices) do
+        local y = CY - (#slices - 1) * 13 + (i - 1) * 26
+        canvas.rect(230, y - 7, 14, 14, slice[1][2])
+        canvas.text(252, y, string.format("%s %d", slice[1][1], slice[2]), INK, 13)
+    end
+end
+
+-- Right: connected now, a bar per transport, incoming and outgoing stacked
+local X, Y, BW = 420, 110, 240 -- left edge of the bars, first row, plot width
+canvas.text(X + BW / 2 - 20, 62, string.format("Connected now: %d", connections), INK, 13, "center")
+canvas.rect(X - 10, 80, 12, 12, INCOMING)
+canvas.text(X + 8, 86, "incoming", INK, 12)
+canvas.rect(X + 90, 80, 12, 12, OUTGOING)
+canvas.text(X + 108, 86, "outgoing", INK, 12)
+local shownRows = { "IPv4", "IPv6", "Tor", "I2P" }
+if rows.other.incoming + rows.other.outgoing > 0 then shownRows[#shownRows + 1] = "other" end
+local largest = 0
+for _, row in ipairs(shownRows) do largest = math.max(largest, rows[row].incoming + rows[row].outgoing) end
+local max = math.max(niceMax(largest), 5)
+local ROW, BAR = 36, 22
+local bottom = Y + #shownRows * ROW - (ROW - BAR) / 2
+for i = 0, 5 do
+    local gx = X + BW * i / 5
+    canvas.line(gx, Y - 6, gx, bottom, GRID, 1)
+    canvas.text(gx, bottom + 12, string.format("%d", math.floor(max * i / 5 + 0.5)), MUTED, 10, "center")
+end
+for i, row in ipairs(shownRows) do
+    local y = Y + (i - 1) * ROW
+    local counts = rows[row]
+    canvas.text(X - 10, y + BAR / 2, row, INK, 13, "right")
+    local wIn = BW * counts.incoming / max
+    local wOut = BW * counts.outgoing / max
+    if wIn > 0 then canvas.rect(X, y, wIn, BAR, INCOMING) end
+    if wOut > 0 then canvas.rect(X + wIn + (wIn > 0 and 2 or 0), y, wOut, BAR, OUTGOING) end
+    if wIn >= 20 then canvas.text(X + wIn / 2, y + BAR / 2, tostring(counts.incoming), "#ffffff", 12, "center") end
+    if wOut >= 20 then canvas.text(X + wIn + 2 + wOut / 2, y + BAR / 2, tostring(counts.outgoing), INK, 12, "center") end
+    local total = counts.incoming + counts.outgoing
+    canvas.text(X + wIn + wOut + 8, y + BAR / 2, tostring(total), INK, 12)
+end
+canvas.line(X, Y - 6, X, bottom, INK, 1.5)
+
+canvas.text(W - 10, H - 12, string.format("%d of %d locations with an IPv6 address, %s", friendsWithIpv6,
+                                          #friends, os.date("%Y-%m-%d %H:%M")), MUTED, 10, "right")
+
+-- List
+rs.clear()
+for _, net in ipairs(NETWORKS) do
+    if byNetwork[net[1]] then rs.print(string.format("%-14s %d", net[1], byNetwork[net[1]])) end
+end
+rs.print(friendsWithIpv6 .. " of " .. #friends .. " locations with an IPv6 address")
+rs.print("--------------------")
+rs.print("Connected now: " .. connections)
+table.sort(list)
+for _, line in ipairs(list) do rs.print(line) end
+print("See the Canvas tab for the chart.")

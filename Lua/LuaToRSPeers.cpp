@@ -157,6 +157,8 @@ extern "C" {
         pushTable(L, t1, "lastUsed", details.lastUsed);
         pushTable(L, t1, "connectState", details.connectState);
         pushTable(L, t1, "connectStateString", details.connectStateString.c_str());
+        // true: the friend connected to us (incoming); only meaningful while connected
+        lua_pushboolean(L, details.actAsServer); lua_setfield(L, t1, "actAsServer");
 
         return 1;
     }
