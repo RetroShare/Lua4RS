@@ -14,6 +14,7 @@
         <file alias="ipOverview.lua">charts/ipOverview.lua</file>
         <file alias="lastSeen.lua">charts/lastSeen.lua</file>
         <file alias="onlineHistory.lua">charts/onlineHistory.lua</file>
+        <file alias="trafficHistory.lua">charts/trafficHistory.lua</file>
     </qresource>
     <qresource prefix="/lua4rs/scripts/examples">
         <file alias="chatBot.lua">examples/chatBot.lua</file>
