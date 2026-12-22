@@ -61,3 +61,7 @@ extern "C" {
         return 1;
     }
 }
+
+// TODO: not bound yet, possibly useful (see retroshare/rsidentity.h, rsreputations.h):
+//   read:  getIdentitiesSummaries, getReputationInfo, overallReputationLevel
+//   write: setOwnOpinion (e.g. ban spammers in lobbies; only after checks)

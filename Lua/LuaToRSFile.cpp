@@ -82,3 +82,8 @@ extern "C" {
         return 1;
     }
 }
+
+// TODO: not bound yet, possibly useful (see retroshare/rsfiles.h):
+//   read:  FileDownloads, FileUploads, FileDetails (progress, speed, sources),
+//          getSharedDirStatistics, getCumulativeUploadAll/Num, getCumulativeUpload
+//   write: FileControl (pause/resume), FileCancel

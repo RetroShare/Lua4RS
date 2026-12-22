@@ -325,8 +325,14 @@ extern "C" {
 }
 
 // TODO: not bound yet, possibly useful (see retroshare/rspeers.h):
-//   getGPGDetails, getGPGAllList, removeFriendLocation, connectAttempt, setLocation,
-//   signGPGCertificate, trustGPGCertificate, getProxyServer/setProxyServer
+//   read:  getGPGDetails
+//   write: removeFriendLocation, connectAttempt, setLocation
+//   status (retroshare/rsstatus.h): getOwnStatus, getStatusList (read; away/busy,
+//   not only online), setOwnStatus (write; auto-away)
+// Only trusted, if at all: getGPGAllList (the whole keyring, also strangers;
+// sensitive), signGPGCertificate/trustGPGCertificate (trust decisions belong to
+// the user), getProxyServer/setProxyServer (a script could redirect Tor/I2P
+// traffic).
 
 // ---------------------------------------------------------------------------
 // Friends (added for SyncFriends-style scripts)

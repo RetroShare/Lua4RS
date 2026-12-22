@@ -24,3 +24,10 @@ extern "C" {
         return 1;
     }
 }
+
+// TODO: not bound yet, possibly useful (see retroshare/rschats.h, rshistory.h):
+//   lobbies, read:  getChatLobbyList, getChatLobbyInfo (participants),
+//                   getListOfNearbyChatLobbies, getLobbyAutoSubscribe
+//   lobbies, write: joinVisibleChatLobby, unsubscribeChatLobby, setLobbyAutoSubscribe
+//   status text: getCustomStateString (read), setCustomStateString (write)
+//   rsHistory->getMessages: chat history, sensitive like mail

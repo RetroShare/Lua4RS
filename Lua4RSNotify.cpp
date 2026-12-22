@@ -49,6 +49,11 @@ void Lua4RSNotify::stop()
     _handlerId = 0;
 }
 
+// TODO: events not passed on yet (retroshare/rsevents.h), possibly useful:
+//   AUTHSSL_CONNECTION_AUTENTICATION (connection attempts: denied, unknown node,
+//   bad certificate), NETWORK (address or NAT changed), GXS_FORUMS/GXS_CHANNELS/
+//   GXS_POSTED (new posts), BROADCAST_DISCOVERY (node in the local network).
+//   New events need an entry in Lua/LuaEventCatalog.h.
 void Lua4RSNotify::handleEvent(std::shared_ptr<const RsEvent> event)
 {
     if(auto chat = std::dynamic_pointer_cast<const RsChatServiceEvent>(event))

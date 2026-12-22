@@ -125,5 +125,10 @@ extern "C" {
 
 
 // TODO: not bound yet, possibly useful (see retroshare/rsconfig.h):
-//   getConfigNetStatus, getTotalBandwidthRates, getAllBandwidthRates, getUserLevel,
-//   getNetState, getNetworkMode, getNatTypeMode, getNatHoleMode, getConnectModes
+//   read:  getNetState, getNetworkMode, getNatTypeMode, getNatHoleMode, getConnectModes
+//          ("NAT or DHT broken" alerts), getTotalBandwidthRates, getUserLevel
+//   getConfigNetStatus: read, but the external address rather sensitive
+// Not getCumulativeTrafficByPeer/ByService/getTotalCumulativeTraffic: each call
+// adds only the traffic of the last second (pqistreamer's previous chunk) and
+// nothing is saved, so the result depends on how often it is called. Use
+// getTrafficSum and getAllBandwidthRates and keep totals in the store instead.
