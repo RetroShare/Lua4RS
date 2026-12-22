@@ -341,12 +341,12 @@ A connection could not be authenticated: someone who is not a friend tried to co
 
 ### address_changed
 
-The own local or external IP address changed (e.g. a new address from the provider).
+The own local or external IP address changed (e.g. a new address from the provider), or the DynDNS name in the network settings.
 
 | `args` field | Meaning |
 |---|---|
-| `which` | string: local or external |
-| `address` | string: the new address |
+| `which` | string: local, external or dns |
+| `address` | string: the new address or DynDNS name |
 
 ### disk_full
 

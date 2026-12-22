@@ -150,13 +150,15 @@ int pushTransfers(lua_State* L, bool download)
 {
     std::list<RsFileHash> hashes;
     if(download) rsFiles->FileDownloads(hashes);
-    else if(!rsFiles->FileUploads(hashes)) return 0;
+    else if(!rsFiles->FileUploads(hashes)) hashes.clear();
     lua_createtable(L, int(hashes.size()), 0);
     int i = 1;
     for(const RsFileHash& hash : hashes)
     {
         FileInfo info;
         if(!rsFiles->FileDetails(hash, download ? RS_FILE_HINTS_DOWNLOAD : RS_FILE_HINTS_UPLOAD, info)) continue;
+        // FileUploads also lists files nobody is reading right now; the GUI skips them too
+        if(!download && info.peers.empty()) continue;
         pushTransfer(L, info, download);
         lua_rawseti(L, -2, i++);
     }

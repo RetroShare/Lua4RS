@@ -5,7 +5,8 @@
 -- between runs and restarts). The first run only notes where the counters are.
 --
 -- The day totals are exact. The friends are close: the traffic of a friend
--- who disconnects between two runs since the last run is missing.
+-- who disconnects between two runs since the last run is missing, and only the
+-- 25 friends with the most traffic of each day are kept.
 --
 -- Needs regular runs, e.g. a timer every 15 minutes (Automation tab).
 -- Access: read-only (works in the sandbox).
@@ -13,6 +14,7 @@
 -- Settings
 local DAYS = 30 -- days kept and shown
 local TOP = 10  -- friends in the list next to the chart
+local KEEP = 25 -- friends kept per day (the rest is added up as "others"; keeps the store small)
 
 local INK, MUTED, GRID = "#222222", "#888888", "#e2e2e2"
 local RECEIVED, SENT = "#257de0", "#f47230"
@@ -79,6 +81,23 @@ if last then
             dayFriends[friend] = entry
         end
     end
+    -- only the KEEP friends with the most traffic today, the rest added up
+    local list = {}
+    for friend, entry in pairs(dayFriends) do
+        if friend ~= "others" then list[#list + 1] = { friend = friend, entry = entry } end
+    end
+    if #list > KEEP then
+        table.sort(list, function(a, b)
+            return a.entry.received + a.entry.sent > b.entry.received + b.entry.sent
+        end)
+        local others = dayFriends.others or { received = 0, sent = 0 }
+        for i = KEEP + 1, #list do
+            others.received = others.received + list[i].entry.received
+            others.sent = others.sent + list[i].entry.sent
+            dayFriends[list[i].friend] = nil
+        end
+        dayFriends.others = others
+    end
     days[today], friends[today] = day, dayFriends
 else
     since = now
@@ -97,9 +116,11 @@ store.set("since", since)
 local totals = {}
 for _, perFriend in pairs(friends) do
     for friend, entry in pairs(perFriend) do
+        if friend == "others" then goto continue end
         local total = totals[friend] or { friend = friend, received = 0, sent = 0 }
         total.received, total.sent = total.received + entry.received, total.sent + entry.sent
         totals[friend] = total
+        ::continue::
     end
 end
 local ranking = {}

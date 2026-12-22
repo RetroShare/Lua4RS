@@ -84,8 +84,9 @@ inline const std::vector<LuaEventInfo>& luaEventCatalog()
             { "address", "string: its address, e.g. ipv4://203.0.113.5:4321, may be empty" },
             { "message", "string: RetroShare's own description of the error, may be empty" } } },
         { "address_changed", L4R_NET_ADDRESS_CHANGED, QT_TRANSLATE_NOOP("Lua4RSWidget", "Your IP address changes"),
-          "The own local or external IP address changed (e.g. a new address from the provider).",
-          { { "which", "string: local or external" }, { "address", "string: the new address" } } },
+          "The own local or external IP address changed (e.g. a new address from the provider), or the "
+          "DynDNS name in the network settings.",
+          { { "which", "string: local, external or dns" }, { "address", "string: the new address or DynDNS name" } } },
         { "disk_full", L4R_INFO_DISK_FULL, QT_TRANSLATE_NOOP("Lua4RSWidget", "A disk is (nearly) full"), "A disk is (nearly) full.",
           { { "location", "integer: which disk" }, { "sizeLimit", "integer: limit in MB" } } },
     };

@@ -355,18 +355,28 @@ void Lua4RSNotify::notifyConnectionFailed(const RsAuthSslConnectionAutentication
 
 void Lua4RSNotify::notifyAddressChanged(const RsNetworkEvent& event)
 {
+    // A changed DynDNS name comes as EXTERNAL_IP_UPDATED with only mDNS set
+    // (p3PeerMgrIMPL::setDynDNS); DNS_UPDATED itself is not sent by RetroShare.
     const char* which;
+    std::string address = event.mIPAddress;
     switch(event.mNetworkEventCode)
     {
     case RsNetworkEventCode::LOCAL_IP_UPDATED:    which = "local"; break;
     case RsNetworkEventCode::EXTERNAL_IP_UPDATED: which = "external"; break;
-    default: return; // DNS_UPDATED: not sent by RetroShare
+    case RsNetworkEventCode::DNS_UPDATED:         which = "dns"; break;
+    default: return;
     }
+    if(address.empty() && !event.mDNS.empty())
+    {
+        which = "dns";
+        address = event.mDNS;
+    }
+    if(address.empty()) return;
     struct LuaEvent *e = new LuaEvent();
     e->eventId = L4R_NET_ADDRESS_CHANGED;
     e->timeStamp = QDateTime::currentDateTime();
     e->dataParm->setValue("strwhich", QString::fromLatin1(which));
-    e->dataParm->setValue("straddress", fromUtf8(event.mIPAddress));
+    e->dataParm->setValue("straddress", fromUtf8(address));
 
     L4R::L4RConfig->getCore()->processEvent(e);
 }

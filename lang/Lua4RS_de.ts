@@ -1094,7 +1094,7 @@ Zugriff: Schreiben (neues Skript).</translation>
         <translation>Ihre IP-Adresse ändert sich</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="89"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="90"/>
         <source>A disk is (nearly) full</source>
         <translation>Ein Laufwerk ist (fast) voll</translation>
     </message>
