@@ -13,6 +13,10 @@ if type(args) ~= "table" or type(args.msg) ~= "string" then
     return
 end
 
+-- Only messages from friends: without this, typing "!download ..." to a friend's
+-- bot would start the download here too. (Test runs leave incoming out.)
+if args.incoming == false then return end
+
 -- Private chats have the chat id "P" + SSL id.
 local allowed = {}
 for _, id in ipairs(ALLOWED_IDS) do

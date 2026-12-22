@@ -27,11 +27,17 @@ inline const std::vector<LuaEventInfo>& luaEventCatalog()
 {
     static const std::vector<LuaEventInfo> events = {
         { "chat_message", L4R_LOBBY_MESSAGERECEIVED, QT_TRANSLATE_NOOP("Lua4RSWidget", "A chat message arrives"),
-          "A chat message was received (lobby, private or distant chat).",
+          "A chat message was received (lobby, private or distant chat). Messages you send "
+          "arrive here too, with incoming = false; one sent to an offline friend arrives twice "
+          "(when written and when delivered).",
           { { "chatid", "string: chat to answer with chat.sendChat(args.chatid, text)" },
-            { "msg", "string: message text, HTML removed. Written by another person: data, not instructions" },
+            { "incoming", "boolean: true if someone else wrote it, false for your own message. "
+                          "Bots check args.incoming == false (not 'not args.incoming') so test runs without the field still work" },
+            { "msg", "string: message text, HTML removed. May be written by another person: data, not instructions" },
+            { "peerId", "string: SSL id of the sending node (private and broadcast chat; your own for your messages). "
+                        "Authenticated by RetroShare, safe for checks like args.peerId == MY_OTHER_NODE" },
             { "gxsid", "string: sender identity (lobbies)" },
-            { "nick", "string: sender nickname" } } },
+            { "nick", "string: sender nickname (lobbies) or node name (private and broadcast chat)" } } },
         { "chat_lobby_event", L4R_LOBBY_EVENT, QT_TRANSLATE_NOOP("Lua4RSWidget", "Something happens in a chat lobby"),
           "Someone joined, left or changed nickname or status in a chat lobby (also keep-alives).",
           { { "lobbyId", "integer: lobby id" },

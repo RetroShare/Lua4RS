@@ -195,11 +195,32 @@ void Lua4RSNotify::notifyChatMessage(const ChatMessage &msg)
     std::string msg2 = msg.msg;
     msg2 = stripHTMLTags(msg2);
     e->dataParm->setValue("strmsg", QString::fromUtf8(msg2.c_str()));
+    // RetroShare reports our own sent messages with this event too (incoming = false).
+    e->dataParm->setValue("booincoming", msg.incoming);
+
+    // Sender, like gxsid/nick: a friend's node for private and broadcast chat,
+    // our own node for messages we sent there. Empty in lobbies and distant chats.
+    RsPeerId sender;
+    if(msg.chat_id.isBroadcast())
+        sender = msg.broadcast_peer_id;
+    else if(msg.chat_id.isPeerId()) // check first: toPeerId() warns on other chat types
+        sender = msg.incoming ? msg.chat_id.toPeerId() : rsPeers->getOwnId();
+    std::string nick;
+    if(!sender.isNull())
+    {
+        e->dataParm->setValue("strpeerId", QString::fromUtf8(sender.toStdString().c_str()));
+        nick = rsPeers->getPeerName(sender);
+    }
+
     RsGxsId gxsid = msg.lobby_peer_gxs_id;
-    RsIdentityDetails gxsIdDetails;
-    rsIdentity->getIdDetails(gxsid, gxsIdDetails);
+    if(!gxsid.isNull())
+    {
+        RsIdentityDetails gxsIdDetails;
+        rsIdentity->getIdDetails(gxsid, gxsIdDetails);
+        nick = gxsIdDetails.mNickname;
+    }
     e->dataParm->setValue("strgxsid", QString::fromUtf8(gxsid.toStdString().c_str()));
-    e->dataParm->setValue("strnick", QString::fromUtf8(gxsIdDetails.mNickname.c_str()));
+    e->dataParm->setValue("strnick", QString::fromUtf8(nick.c_str()));
 
     L4R::L4RConfig->getCore()->processEvent(e);
 }

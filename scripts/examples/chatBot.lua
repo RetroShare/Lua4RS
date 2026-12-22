@@ -3,7 +3,8 @@
 -- Trigger: the event "A chat message arrives" (Automation tab), then Save.
 -- Access: sends chat messages, so approve it as "Write" first.
 -- Chat messages are written by other people: the bot only compares them with
--- the rules below, it never runs them.
+-- the rules below, it never runs them. It ignores messages you write yourself,
+-- so test it with a friend, or with Run / test arguments.
 
 -- Settings
 local PREFIX = "[Lua4RS]: "          -- put in front of every answer
@@ -23,6 +24,7 @@ if type(args) ~= "table" or type(args.msg) ~= "string" or type(args.chatid) ~= "
     rs.print("Chat bot: waiting for chat messages. Enable the trigger \"A chat message arrives\" and Save.")
     return
 end
+if args.incoming == false then return end -- own message (test runs leave incoming out)
 if LOBBIES_ONLY and not args.chatid:match("^L") then return end
 
 local msg = args.msg:match("^%s*(.-)%s*$")

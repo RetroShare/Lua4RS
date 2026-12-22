@@ -635,6 +635,8 @@ void addSettingsEntryToLua(lua_State *L, int top, const QString &type, const QVa
         lua_pushinteger(L, value.toUInt());
     else if(type == "u64")
         lua_pushinteger(L, value.toULongLong());
+    else if(type == "boo")
+        lua_pushboolean(L, value.toBool());
 
     lua_settable(L, top);
 }
@@ -653,7 +655,7 @@ void addSettingsToLua(lua_State  *L, int top, LuaEventParameters *settings, int8
 	(void) skipLvl;
 
         QString type = key.mid(0, 3);
-        if(!(type == "str" || type == "int"  || type == "u32" || type == "u64" /*|| type == "arr" */))
+        if(!(type == "str" || type == "int"  || type == "u32" || type == "u64" || type == "boo" /*|| type == "arr" */))
             continue;
 
         QString name = key.mid(3);
