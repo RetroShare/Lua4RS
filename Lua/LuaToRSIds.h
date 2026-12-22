@@ -33,4 +33,11 @@ void luaPushIdList(lua_State* L, const Container& ids)
     }
 }
 
+// Sets field key of the table on top of the stack to a string (may contain NUL bytes)
+inline void setString(lua_State* L, const char* key, const std::string& value)
+{
+    lua_pushlstring(L, value.data(), value.size());
+    lua_setfield(L, -2, key);
+}
+
 #endif // LUA_TO_RS_IDS_H

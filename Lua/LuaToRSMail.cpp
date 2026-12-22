@@ -40,12 +40,6 @@ const char* addressMode(const MsgAddress& a)
     return "unknown";
 }
 
-void setString(lua_State* L, const char* key, const std::string& value)
-{
-    lua_pushlstring(L, value.data(), value.size());
-    lua_setfield(L, -2, key);
-}
-
 void setBool(lua_State* L, const char* key, bool value)
 {
     lua_pushboolean(L, value);

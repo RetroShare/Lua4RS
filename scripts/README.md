@@ -1,10 +1,10 @@
 Lua4RS scripts
 ==============
 
-All scripts in `ready/`, `examples/` and `trusted/` are compiled into the
+All scripts in `ready/`, `charts/`, `examples/` and `trusted/` are compiled into the
 plugin and listed under *Example* in the Lua4RS window, one submenu per folder
 (`scripts.qrc`). Choosing one opens it as a new script; save it to keep it.
-Only `examples/` is also installed into a new profile (once).
+Only `charts/` and `examples/` are also installed into a new profile (once).
 
 A script opened from the menu is a new script of your own: it runs and is
 saved with *write* access like anything you create in the editor. Scripts in
@@ -16,6 +16,7 @@ only show what they would do until then.
 | Folder | Menu | Content |
 |---|---|---|
 | `ready/` | Ready to use | Maintained scripts for everyday use. Check the settings at the top, then approve them. |
+| `charts/` | Charts | Scripts that draw a chart in the Canvas tab. All run read-only. |
 | `examples/` | Examples | Small scripts that show how Lua4RS works. Each one runs as it is. |
 | `trusted/` | Trusted only | Scripts that run shell commands or use the JSON API: they only work as `trusted`. |
 | `jsonapi/` | – | Scripts for the standalone JSON API runner. See [JSON_API.md](../JSON_API.md). |
@@ -58,14 +59,25 @@ not process it. Both nodes need the same version (protocol 2).
 A test run with `args.selftest = { from = ..., fromType = ..., message = ... }`
 simulates a received list. It is always read-only and never sends mail.
 
+## charts/
+
+All of them draw in the Canvas tab (right-click there copies the chart) and
+print the numbers as a list. They run read-only.
+
+| Script | What it draws |
+|---|---|
+| `canvasDemo.lua` | Bar and pie chart from made-up data: a starting point for your own charts |
+| `friendsVersionOverview.lua` | Pie chart of the RetroShare versions your friends report, kept in the store |
+| `ipOverview.lua` | Your friends by network (clearnet, Tor, I2P), and the connections right now by IPv4, IPv6, Tor and I2P, incoming and outgoing |
+| `lastSeen.lua` | Bar chart of when your friends were last online; lists those gone for over six months |
+| `onlineHistory.lua` | Heatmap of when your friends are online, by weekday and hour (needs a timer, kept in the store) |
+| `trafficHistory.lua` | Traffic received and sent per day over 30 days, and the friends with the most traffic (needs a timer, kept in the store) |
+
 ## examples/
 
 | Script | What it does | Access |
 |---|---|---|
-| `friendsVersionOverview.lua` | Lists the RetroShare versions your friends report | read-only |
-| `ipOverview.lua` | Counts your friends' IPv4 and IPv6 addresses and connections | read-only |
 | `offlineChecker.lua` | Lists friend locations offline for 14+ days | read-only |
-| `onlineHistory.lua` | Records how many friends are online, using the store | read-only |
 | `chatBot.lua` | Answers chat messages by simple rules (event: chat message) | write |
 | `discOverviewBot.lua` | Answers `!versions` in a chat with your friends' versions (event: chat message) | write |
 | `simpleDownloadBot.lua` | Starts downloads requested in chat by allowed friends (event: chat message) | write |

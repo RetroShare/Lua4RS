@@ -64,7 +64,9 @@ void installOnlyExamples()
     QString error;
     CHECK(BundledScripts::install(dir.path(), error));
     const QStringList installed = QDir(dir.path()).entryList({"*.lua"}, QDir::Files, QDir::Name);
-    CHECK(installed == BundledScripts::names("examples"));
+    QStringList expected = BundledScripts::names("charts") + BundledScripts::names("examples");
+    expected.sort();
+    CHECK(installed == expected);
     // Once: a deleted example stays deleted.
     CHECK(QFile::remove(QDir(dir.path()).filePath("chatBot.lua")));
     CHECK(BundledScripts::install(dir.path(), error));

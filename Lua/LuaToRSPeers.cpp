@@ -157,6 +157,8 @@ extern "C" {
         pushTable(L, t1, "lastUsed", details.lastUsed);
         pushTable(L, t1, "connectState", details.connectState);
         pushTable(L, t1, "connectStateString", details.connectStateString.c_str());
+        // true: the friend connected to us (incoming); only meaningful while connected
+        lua_pushboolean(L, details.actAsServer); lua_setfield(L, t1, "actAsServer");
 
         return 1;
     }
@@ -323,8 +325,16 @@ extern "C" {
 }
 
 // TODO: not bound yet, possibly useful (see retroshare/rspeers.h):
-//   getGPGDetails, getGPGAllList, removeFriendLocation, connectAttempt, setLocation,
-//   signGPGCertificate, trustGPGCertificate, getProxyServer/setProxyServer
+//   read:  getGPGDetails
+//   write: removeFriendLocation, connectAttempt, setLocation
+//   setOwnStatus (write; auto-away): rsStatus->sendStatus works, but the status box
+//   in the main window does not follow (it only listens to its own menu). The clean
+//   way is MainWindow::setStatus in the GUI thread, but on Windows the plugin links
+//   libretroshare-gui statically and would not see the real MainWindow.
+// Only trusted, if at all: getGPGAllList (the whole keyring, also strangers;
+// sensitive), signGPGCertificate/trustGPGCertificate (trust decisions belong to
+// the user), getProxyServer/setProxyServer (a script could redirect Tor/I2P
+// traffic).
 
 // ---------------------------------------------------------------------------
 // Friends (added for SyncFriends-style scripts)
@@ -429,5 +439,98 @@ extern "C" {
         if(!luaIdArg(L, 1, pgp)) return luaL_argerror(L, 1, "invalid PGP id");
         lua_pushboolean(L, rsPeers->removeFriend(pgp));
         return 1;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Status (away, busy, ...) and status message
+
+#include <retroshare/rsstatus.h>
+#include <retroshare/rschats.h>
+
+namespace {
+const char* statusName(RsStatusValue status)
+{
+    switch(status)
+    {
+    case RsStatusValue::RS_STATUS_OFFLINE:  return "offline";
+    case RsStatusValue::RS_STATUS_AWAY:     return "away";
+    case RsStatusValue::RS_STATUS_BUSY:     return "busy";
+    case RsStatusValue::RS_STATUS_ONLINE:   return "online";
+    case RsStatusValue::RS_STATUS_INACTIVE: return "inactive";
+    default:                                return "unknown";
+    }
+}
+
+// Name and number (the number is what the friend_* events pass as args.status)
+int pushStatus(lua_State* L, RsStatusValue status)
+{
+    lua_pushstring(L, statusName(status));
+    lua_pushinteger(L, lua_Integer(status));
+    return 2;
+}
+
+const size_t kMaxStatusText = 1000; // bytes; a status message, not a letter
+}
+
+extern "C" {
+
+    // peers.getOwnStatus() -> "online" | "away" | "busy" | "inactive", number
+    int peers_getOwnStatus(lua_State* L)
+    {
+        StatusInfo info;
+        if(!rsStatus->getOwnStatus(info)) return 0;
+        return pushStatus(L, info.status);
+    }
+
+    // peers.getStatus("SSL_ID") -> name, number; "offline" for a location that is not connected
+    int peers_getStatus(lua_State* L)
+    {
+        RsPeerId ssl;
+        if(!luaIdArg(L, 1, ssl)) return luaL_argerror(L, 1, "invalid SSL id");
+        StatusInfo info;
+        rsStatus->getStatus(ssl, info); // false: not known, info says offline
+        return pushStatus(L, info.status);
+    }
+
+    // peers.getStatusList() -> { [SSL id] = "online" | "away" | ... } for the friends RetroShare
+    // has a status of (connected ones, and some it had since it started); without the own node
+    int peers_getStatusList(lua_State* L)
+    {
+        std::list<StatusInfo> list;
+        if(!rsStatus->getStatusList(list)) return 0;
+        const RsPeerId own = rsPeers->getOwnId();
+        lua_createtable(L, 0, int(list.size()));
+        for(const StatusInfo& info : list)
+        {
+            if(info.id == own) continue;
+            lua_pushstring(L, statusName(info.status));
+            lua_setfield(L, -2, info.id.toStdString().c_str());
+        }
+        return 1;
+    }
+
+    // peers.getStatusText(["SSL_ID"]) -> status message of a location ("" if none), own without argument
+    int peers_getStatusText(lua_State* L)
+    {
+        RsPeerId ssl;
+        if(!lua_isnoneornil(L, 1) && !luaIdArg(L, 1, ssl)) return luaL_argerror(L, 1, "invalid SSL id");
+        {
+            const std::string text = ssl.isNull() || ssl == rsPeers->getOwnId()
+                                   ? rsChats->getOwnCustomStateString() : rsChats->getCustomStateString(ssl);
+            lua_pushlstring(L, text.data(), text.size());
+        }
+        return 1;
+    }
+
+    // peers.setStatusText("text") -> sets the own status message, shown to all friends ("" clears it)
+    int peers_setStatusText(lua_State* L)
+    {
+        size_t length = 0;
+        const char* text = luaL_checklstring(L, 1, &length);
+        if(length > kMaxStatusText)
+            return luaL_argerror(L, 1, lua_pushfstring(L, "at most %d bytes", int(kMaxStatusText)));
+        rsChats->setCustomStateString(std::string(text, length));
+        return 0;
     }
 }

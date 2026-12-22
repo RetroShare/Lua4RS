@@ -1,6 +1,7 @@
 #include "McpProtocol.h"
 
 #include <exception>
+#include <utility>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -185,11 +186,20 @@ QJsonObject McpProtocol::callTool(const QJsonObject& params, QJsonObject& error)
             { "content", QJsonArray{ QJsonObject{ { "type", "text" }, { "text", result.error } } } },
             { "isError", true }
         };
+    QJsonArray content{ QJsonObject{ { "type", "text" }, { "text", QString::fromUtf8(toBytes(result.data)) } } };
+    for(const QJsonValue& block : std::as_const(result.extraContent)) content.append(block);
     return QJsonObject{
-        { "content", QJsonArray{ QJsonObject{ { "type", "text" }, { "text", QString::fromUtf8(toBytes(result.data)) } } } },
+        { "content", content },
         { "structuredContent", result.data },
         { "isError", false }
     };
+}
+
+QJsonObject mcpImageContent(const QByteArray& data, const QString& mimeType)
+{
+    return QJsonObject{ { "type", "image" },
+                        { "data", QString::fromLatin1(data.toBase64()) },
+                        { "mimeType", mimeType } };
 }
 
 bool McpArgs::string(const QJsonObject& args, const char* key, QString& value, QString& error)

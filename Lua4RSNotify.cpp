@@ -49,6 +49,10 @@ void Lua4RSNotify::stop()
     _handlerId = 0;
 }
 
+// TODO: events not passed on yet (retroshare/rsevents.h), possibly useful:
+//   GXS_FORUMS/GXS_CHANNELS/GXS_POSTED (new posts), BROADCAST_DISCOVERY (node in
+//   the local network), RsFriendListEvent NODE_TIME_SHIFT (a friend's clock is off)
+//   and NODE_REPORTS_WRONG_IP. New events need an entry in Lua/LuaEventCatalog.h.
 void Lua4RSNotify::handleEvent(std::shared_ptr<const RsEvent> event)
 {
     if(auto chat = std::dynamic_pointer_cast<const RsChatServiceEvent>(event))
@@ -126,6 +130,10 @@ void Lua4RSNotify::handleEvent(std::shared_ptr<const RsEvent> event)
         if(system->mEventCode == RsSystemEventCode::DISK_SPACE_ERROR)
             notifyDiskFull(system->mDiskErrorLocation, system->mDiskErrorSizeLimit);
     }
+    else if(auto auth = std::dynamic_pointer_cast<const RsAuthSslConnectionAutenticationEvent>(event))
+        notifyConnectionFailed(*auth); // RetroShare only reports failures
+    else if(auto net = std::dynamic_pointer_cast<const RsNetworkEvent>(event))
+        notifyAddressChanged(*net);
     else if(auto mail = std::dynamic_pointer_cast<const RsMailStatusEvent>(event))
     {
         // One Lua event per mail; scripts read it with mail.getMessage (sensitive).
@@ -304,4 +312,71 @@ void Lua4RSNotify::notifyTurtleSearchResult         (uint32_t search_id, const s
         L4R::L4RConfig->getCore()->processEvent(e);
     }
 
+}
+
+namespace {
+const char* authFailure(RsAuthSslError error)
+{
+    switch(error)
+    {
+    case RsAuthSslError::MISSING_AUTHENTICATION_INFO:     return "missing_auth_info";
+    case RsAuthSslError::PGP_SIGNATURE_VALIDATION_FAILED: return "bad_signature";
+    case RsAuthSslError::MISMATCHED_PGP_ID:               return "wrong_pgp_id";
+    case RsAuthSslError::NO_CERTIFICATE_SUPPLIED:         return "no_certificate";
+    case RsAuthSslError::NOT_A_FRIEND:                    return "not_a_friend";
+    case RsAuthSslError::MISSING_CERTIFICATE:             return "missing_certificate";
+    case RsAuthSslError::IP_IS_BLACKLISTED:               return "ip_banned";
+    case RsAuthSslError::PEER_REFUSED_CONNECTION:         return "refused_by_peer";
+    default:                                              return "unknown";
+    }
+}
+
+QString fromUtf8(const std::string& text)
+{
+    return QString::fromUtf8(text.data(), int(text.size()));
+}
+}
+
+void Lua4RSNotify::notifyConnectionFailed(const RsAuthSslConnectionAutenticationEvent& event)
+{
+    struct LuaEvent *e = new LuaEvent();
+    e->eventId = L4R_NET_CONNECTION_FAILED;
+    e->timeStamp = QDateTime::currentDateTime();
+    e->dataParm->setValue("strreason", QString::fromLatin1(authFailure(event.mErrorCode)));
+    e->dataParm->setValue("strpeerId", event.mSslId.isNull() ? QString() : fromUtf8(event.mSslId.toStdString()));
+    e->dataParm->setValue("strpgpId", event.mPgpId.isNull() ? QString() : fromUtf8(event.mPgpId.toStdString()));
+    e->dataParm->setValue("strname", fromUtf8(event.mSslCn));
+    // an empty RsUrl would still print as "://"
+    e->dataParm->setValue("straddress", event.mLocator.host().empty() ? QString() : fromUtf8(event.mLocator.toString()));
+    e->dataParm->setValue("strmessage", fromUtf8(event.mErrorMsg));
+
+    L4R::L4RConfig->getCore()->processEvent(e);
+}
+
+void Lua4RSNotify::notifyAddressChanged(const RsNetworkEvent& event)
+{
+    // A changed DynDNS name comes as EXTERNAL_IP_UPDATED with only mDNS set
+    // (p3PeerMgrIMPL::setDynDNS); DNS_UPDATED itself is not sent by RetroShare.
+    const char* which;
+    std::string address = event.mIPAddress;
+    switch(event.mNetworkEventCode)
+    {
+    case RsNetworkEventCode::LOCAL_IP_UPDATED:    which = "local"; break;
+    case RsNetworkEventCode::EXTERNAL_IP_UPDATED: which = "external"; break;
+    case RsNetworkEventCode::DNS_UPDATED:         which = "dns"; break;
+    default: return;
+    }
+    if(address.empty() && !event.mDNS.empty())
+    {
+        which = "dns";
+        address = event.mDNS;
+    }
+    if(address.empty()) return;
+    struct LuaEvent *e = new LuaEvent();
+    e->eventId = L4R_NET_ADDRESS_CHANGED;
+    e->timeStamp = QDateTime::currentDateTime();
+    e->dataParm->setValue("strwhich", QString::fromLatin1(which));
+    e->dataParm->setValue("straddress", fromUtf8(address));
+
+    L4R::L4RConfig->getCore()->processEvent(e);
 }

@@ -121,9 +121,44 @@ extern "C" {
         lua_pushnumber(L, kbUp);
         return 2;
     }
+
+    // config.getTrafficSum() -> bytes received, bytes sent since RetroShare started
+    int config_getTrafficSum(lua_State* L)
+    {
+        uint64_t in = 0, out = 0;
+        rsConfig->GetTrafficSum(in, out);
+        lua_pushinteger(L, lua_Integer(in));
+        lua_pushinteger(L, lua_Integer(out));
+        return 2;
+    }
+
+    // config.getAllBandwidthRates() -> { [SSL id] = { rateIn, rateOut, totalIn, totalOut } }
+    // for the connected friends. Rates in kB/s, totals in bytes over the current
+    // connection: a friend is missing while disconnected and may start again at 0.
+    int config_getAllBandwidthRates(lua_State* L)
+    {
+        std::map<RsPeerId, RsConfigDataRates> rates;
+        rsConfig->getAllBandwidthRates(rates);
+        lua_createtable(L, 0, int(rates.size()));
+        for(const auto& entry : rates)
+        {
+            lua_createtable(L, 0, 4);
+            lua_pushnumber(L, entry.second.mRateIn);                 lua_setfield(L, -2, "rateIn");
+            lua_pushnumber(L, entry.second.mRateOut);                lua_setfield(L, -2, "rateOut");
+            lua_pushinteger(L, lua_Integer(entry.second.mTotalIn));  lua_setfield(L, -2, "totalIn");
+            lua_pushinteger(L, lua_Integer(entry.second.mTotalOut)); lua_setfield(L, -2, "totalOut");
+            lua_setfield(L, -2, entry.first.toStdString().c_str());
+        }
+        return 1;
+    }
 }
 
 
 // TODO: not bound yet, possibly useful (see retroshare/rsconfig.h):
-//   getConfigNetStatus, getTotalBandwidthRates, getAllBandwidthRates, getUserLevel,
-//   getNetState, getNetworkMode, getNatTypeMode, getNatHoleMode, getConnectModes
+//   read:  getNetState, getNetworkMode, getNatTypeMode, getNatHoleMode, getConnectModes
+//          ("NAT or DHT broken" alerts), getTotalBandwidthRates, getUserLevel
+//   getConfigNetStatus: read, but the external address rather sensitive
+// Not getCumulativeTrafficByPeer/ByService/getTotalCumulativeTraffic: each call
+// adds only the traffic of the last second (pqistreamer's previous chunk) and
+// nothing is saved, so the result depends on how often it is called. Use
+// getTrafficSum and getAllBandwidthRates and keep totals in the store instead.

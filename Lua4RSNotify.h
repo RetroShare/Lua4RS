@@ -4,6 +4,7 @@
 #include <retroshare/rschats.h>
 #include <retroshare/rsfiles.h>
 #include <retroshare/rsevents.h>
+#include <retroshare/rspeers.h>
 
 class Lua4RSNotify
 {
@@ -29,6 +30,8 @@ public:
     void notifyPeerStatusChangedSummary   ();
     void notifyDiscInfoChanged            ();
     void notifyDownloadComplete           (const std::string& /* fileHash  */);
+    void notifyConnectionFailed           (const RsAuthSslConnectionAutenticationEvent& event);
+    void notifyAddressChanged             (const RsNetworkEvent& event);
 
 private:
     void handleEvent(std::shared_ptr<const RsEvent> event);

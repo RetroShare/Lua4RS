@@ -5,6 +5,7 @@
 #include <map>
 
 #include <QByteArray>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QString>
@@ -16,9 +17,12 @@ struct McpResult
 {
     QJsonObject data;
     QString error;
+    // More content blocks after the JSON text on success, e.g. mcpImageContent.
+    // Not part of structuredContent.
+    QJsonArray extraContent;
 
-    static McpResult ok(const QJsonObject& data) { return { data, QString() }; }
-    static McpResult fail(const QString& error) { return { QJsonObject(), error }; }
+    static McpResult ok(const QJsonObject& data) { return { data, QString(), QJsonArray() }; }
+    static McpResult fail(const QString& error) { return { QJsonObject(), error, QJsonArray() }; }
     bool failed() const { return !error.isEmpty(); }
 };
 
@@ -68,6 +72,9 @@ private:
     std::map<QString, McpTool> _tools;
     QStringList _order;
 };
+
+// Image content block for McpResult::extraContent (data: the file's bytes).
+QJsonObject mcpImageContent(const QByteArray& data, const QString& mimeType);
 
 // Helpers for tool implementations
 namespace McpArgs {

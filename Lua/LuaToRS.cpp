@@ -159,3 +159,12 @@ extern "C" {
         return 1;
     }
 }
+
+// TODO: other services, not bound yet:
+//   GXS forums/channels/boards (rsgxsforums.h, rsgxschannels.h, rsposted.h):
+//     read: get*Summaries, getForumContent, getChannelContent; write: createPost,
+//     subscribeTo*. Content is other people's text (untrusted). These calls block
+//     in C, where the time limit does not interrupt them.
+//   rsBroadcastDiscovery->getDiscoveredPeers (read; nodes in the local network)
+//   rsTurtle->getTrafficStatistics, rsDht->getDhtPeers, rsGRouter->getRoutingMatrixInfo
+//     (read; statistics for tinkerers)

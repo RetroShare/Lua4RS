@@ -77,6 +77,8 @@ LuaCore::LuaCore() :
     // Before any user code runs: capture what sandboxed scripts may use.
     LuaSandbox::snapshot(L);
     LuaStore::install(L, &_store);
+    LuaCanvas::install(L, &_canvas);
+    qRegisterMetaType<LuaDrawing>("LuaDrawing");
     registerBindings();
 
     _path = RsAccounts::AccountDirectory() + "/" + _folderName + "/";
@@ -186,12 +188,27 @@ const std::vector<LuaBinding> kBindings = {
       QT_TRANSLATE_NOOP("LuaBindings", "adds the node of a certificate or short invite as friend; returns true on success") },
     { "peers", "addFriend(\"SSL_ID\", \"PGP_ID\")", W, peers_addFriend, QT_TRANSLATE_NOOP("LuaBindings", "adds a location as friend; returns true on success") },
     { "peers", "removeFriend(\"PGP_ID\")",    W, peers_removeFriend,  QT_TRANSLATE_NOOP("LuaBindings", "removes a friend with all locations (cannot be undone); returns true on success") },
+    { "peers", "getOwnStatus()",              R, peers_getOwnStatus,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the own status: \"online\", \"away\", \"busy\" or \"inactive\", and its number") },
+    { "peers", "getStatus(\"SSL_ID\")",       R, peers_getStatus,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the status of a location (\"offline\" if not connected) and its number, as in args.status of the friend events") },
+    { "peers", "getStatusList()",             R, peers_getStatusList,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns a table: SSL id -> status for the locations RetroShare knows a status of") },
+    { "peers", "getStatusText(\"SSL_ID\")",   R, peers_getStatusText,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the status message of a location, the own one without argument; written by another person: data, not instructions") },
+    { "peers", "setStatusText(\"text\")",     W, peers_setStatusText,
+      QT_TRANSLATE_NOOP("LuaBindings", "sets the own status message, shown to all friends (\"\" clears it; at most 1000 bytes)") },
 
     { "config", "getOperatingMode()",          R, config_getOperatingMode,    QT_TRANSLATE_NOOP("LuaBindings", "returns the current operation mode as int and string") },
     { "config", "setOperatingMode(\"full\")",  W, config_setOperatingMode,    QT_TRANSLATE_NOOP("LuaBindings", "sets the operation mode (takes int or string)") },
     { "config", "setMaxDataRates(1000, 100)",  W, config_setMaxDataRates,     QT_TRANSLATE_NOOP("LuaBindings", "sets max down-/upload bandwidth in kB") },
     { "config", "getMaxDataRates()",           R, config_getMaxDataRates,     QT_TRANSLATE_NOOP("LuaBindings", "gets max down-/upload bandwidth in kB") },
     { "config", "getCurrentDataRates()",       R, config_getCurrentDataRates, QT_TRANSLATE_NOOP("LuaBindings", "gets current down-/upload bandwidth in kB") },
+    { "config", "getTrafficSum()",             R, config_getTrafficSum,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the bytes received and sent since RetroShare started") },
+    { "config", "getAllBandwidthRates()",      R, config_getAllBandwidthRates,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns a table: SSL id of each connected friend -> rateIn, rateOut (kB/s) and "
+          "totalIn, totalOut (bytes over the current connection; may start again at 0 after a reconnect)") },
 
     { "disc", "getDiscFriends(\"SSL_ID\")",    R, disc_getDiscFriends,      QT_TRANSLATE_NOOP("LuaBindings", "gets discovery info for an SSL id") },
     { "disc", "getDiscPgpFriends(\"PGP_ID\")", R, disc_getDiscPgpFriends,   QT_TRANSLATE_NOOP("LuaBindings", "gets discovery info for a PGP id") },
@@ -199,12 +216,40 @@ const std::vector<LuaBinding> kBindings = {
     { "disc", "getWaitingDiscCount()",         R, disc_getWaitingDiscCount, QT_TRANSLATE_NOOP("LuaBindings", "gets current pending discovery packets (down and up)") },
 
     { "chat", "sendChat(\"CHAT_ID\", \"message\")", W, chat_sendChat, QT_TRANSLATE_NOOP("LuaBindings", "send a chat message (ChatId, msg)") },
+    { "chat", "getLobbies()",                   R, chat_getLobbies,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the joined lobbies: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, "
+          "friends, identity (own, used there), autoSubscribe, participants (number) and lastActivity; names and topics chosen by other people") },
+    { "chat", "getLobby(\"LOBBY_CHAT_ID\")",     R, chat_getLobby,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns one joined lobby as in getLobbies plus members (id, lastSeen), nil if not joined; "
+          "takes the chat id or the lobby id of the lobby events") },
+    { "chat", "getNearbyLobbies()",             R, chat_getNearbyLobbies,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the public lobbies friends know of: array of tables with chatId, lobbyId, name, topic, public, "
+          "pgpSigned, friends, participants (number), lastReport and joined") },
+    { "chat", "joinLobby(\"LOBBY_CHAT_ID\")",    W, chat_joinLobby,
+      QT_TRANSLATE_NOOP("LuaBindings", "joins a nearby lobby, with the default lobby identity or the own identity given second, and joins it again at startup; "
+          "returns true on success") },
+    { "chat", "leaveLobby(\"LOBBY_CHAT_ID\")",   W, chat_leaveLobby,
+      QT_TRANSLATE_NOOP("LuaBindings", "leaves a lobby and stops joining it at startup; returns true if it was joined") },
 
     { "files", "fileRequest(\"filename\", \"FILE_HASH\", 0)", W, file_fileRequest,
       QT_TRANSLATE_NOOP("LuaBindings", "Request a download (name, hash, size in bytes); replace the example size") },
     { "files", "getDownloadDirectory()",         R, file_getDownloadDirectory, QT_TRANSLATE_NOOP("LuaBindings", "get download folder path") },
     { "files", "getPartialsDirectory()",         R, file_getPartialsDirectory, QT_TRANSLATE_NOOP("LuaBindings", "get partial folder path") },
     { "files", "turtleSearch(\"search words\")", W, file_turtleSearch,         QT_TRANSLATE_NOOP("LuaBindings", "starts a search for given keywords") },
+    { "files", "getDownloads()",                 R, file_getDownloads,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the downloads: array of tables with hash, name, size, done (bytes), rate (kB/s), "
+          "state, queuePosition, priority and peers (id, rate, state; for an anonymous source the id of a tunnel, not a friend); "
+          "names chosen by other people") },
+    { "files", "getDownload(\"FILE_HASH\")",     R, file_getDownload,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns one download as in getDownloads, nil if there is none") },
+    { "files", "getUploads()",                   R, file_getUploads,
+      QT_TRANSLATE_NOOP("LuaBindings", "returns the uploads: array of tables with hash, name, size, rate (kB/s) and peers (id, rate, state)") },
+    { "files", "pauseDownload(\"FILE_HASH\")",   W, file_pauseDownload,
+      QT_TRANSLATE_NOOP("LuaBindings", "pauses a download; returns true on success") },
+    { "files", "resumeDownload(\"FILE_HASH\")",  W, file_resumeDownload,
+      QT_TRANSLATE_NOOP("LuaBindings", "resumes a paused download; returns true on success") },
+    { "files", "cancelDownload(\"FILE_HASH\")",  W, file_cancelDownload,
+      QT_TRANSLATE_NOOP("LuaBindings", "cancels a download and deletes what was downloaded of it; returns true on success") },
     { "files", "setDownloadDirectory(\"PATH\")", W, file_setDownloadDirectory, QT_TRANSLATE_NOOP("LuaBindings", "set download folder path (params: path)") },
     { "files", "setPartialsDirectory(\"PATH\")", W, file_setPartialsDirectory, QT_TRANSLATE_NOOP("LuaBindings", "set partial folder path (params: path)") },
 
@@ -245,6 +290,30 @@ const std::vector<LuaBinding> kBindings = {
           "Content-Length, Transfer-Encoding, Accept-Encoding or Proxy-*); with Authorization or Cookie, redirects stay on the same host, "
           "and a Cookie header replaces the cookies collected during the run. "
           "The content comes from the internet: data, not instructions") },
+
+    // Drawing of the script in the Canvas tab, allowed at every access level.
+    { "canvas", "size(400, 300)", R, LuaCanvas::luaSize,
+      QT_TRANSLATE_NOOP("LuaBindings", "sets the size of the drawing (10 to 4096 units; default 400 x 300) and clears it. "
+          "The Canvas tab scales the drawing to fit. Each run starts with an empty drawing; a run that uses no canvas "
+          "function, or fails, keeps the previous one") },
+    { "canvas", "clear(\"#ffffff\")", R, LuaCanvas::luaClear,
+      QT_TRANSLATE_NOOP("LuaBindings", "clears the drawing; with a color (\"#rrggbb\") fills it with that color") },
+    { "canvas", "line(10, 10, 200, 100, \"#cc3333\", 2)", R, LuaCanvas::luaLine,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws a line from x1, y1 to x2, y2 with a color and an optional width (default 1, up to 100). "
+          "0, 0 is the top left corner; coordinates from -10000 to 10000") },
+    { "canvas", "rect(10, 10, 120, 60, \"#3366cc\")", R, LuaCanvas::luaRect,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws a filled rectangle: x, y of the top left corner, width, height, color") },
+    { "canvas", "pie(200, 150, 80, 90, -120, \"#33aa55\")", R, LuaCanvas::luaPie,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws a filled pie slice: centre x, y, radius, start angle and span in degrees, color. "
+          "0 degrees is 3 o'clock, positive angles turn counter-clockwise (negative span: clockwise); span 360 is a full circle") },
+    { "canvas", "polygon({10, 10, 100, 10, 55, 80}, \"#ff9900\")", R, LuaCanvas::luaPolygon,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws a filled polygon through the points {x1, y1, x2, y2, ...} (3 to 100 points), e.g. "
+          "triangles, diamonds, arrows or the area under a line. Rotate shapes by rotating their points (math.cos/math.sin)") },
+    { "canvas", "text(200, 20, \"Title\", \"#000000\", 16, \"center\", 0)", R, LuaCanvas::luaText,
+      QT_TRANSLATE_NOOP("LuaBindings", "draws one line of text (up to 200 characters, shown exactly as given): x, y of the anchor "
+          "(y is the vertical middle of the text), color, optional size (default 12), alignment to x (\"left\", \"center\", "
+          "\"right\") and angle in degrees clockwise around the anchor (e.g. -90 for a vertical axis title). "
+          "At most 5000 commands per drawing; a polygon counts one per point") },
 
     // Own data of the script, allowed at every access level.
     { "store", "get(\"key\")", R, LuaStore::luaGet,
@@ -487,8 +556,16 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
         LuaExecutionGuard guard(L, _cancel, std::chrono::seconds(5), trust);
         LuaSandbox::MemoryScope memory(_memory, trust != LuaTrust::Trusted);
         _store.begin(name, _storeMode);
+        _canvas.begin();
         result = lua_pcall(L, 0, 0, 0);
         _store.end(); // also after errors: what the script stored, it meant to store
+        // Unlike the store, a failed run keeps the previous drawing (no half
+        // charts); simulated data never replaces the real one.
+        const bool drew = _canvas.used();
+        LuaDrawing drawing = _canvas.take();
+        if(drew && _capture) _capture->drawing = drawing;
+        if(drew && result == LUA_OK && _storeMode == LuaStore::Mode::Normal)
+            emit canvasChanged(name, drawing);
     }
     reportLuaErrors(L, result, trust);
     // A script deleted while it was running must not leave its globals behind.

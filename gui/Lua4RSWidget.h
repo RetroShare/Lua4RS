@@ -3,6 +3,8 @@
 
 #include <map>
 
+#include "Lua/LuaCanvas.h"
+
 #include <retroshare-gui/mainpage.h>
 
 namespace Ui { class Lua4RSWidget; }
@@ -14,6 +16,7 @@ class QPushButton;
 class QListWidget;
 class QListWidgetItem;
 class QNetworkAccessManager;
+class CanvasWidget;
 
 class Lua4RSWidget : public MainPage
 {
@@ -52,6 +55,8 @@ private:
     void onScriptRemovedExternally(const QString& name);
     void onScriptChangedExternally(const QString& name);
     void updateTimerLastRun();
+    // Shows the drawing of the active script in the Canvas tab.
+    void showDrawing();
 
     Ui::Lua4RSWidget* ui;
     LuaCore* _lua;
@@ -68,6 +73,8 @@ private:
     bool _dropOtherEvents = false;
     QListWidget* _eventList = nullptr;             // events of the catalog, checkable
     std::map<unsigned, QListWidgetItem*> _eventItems; // event id -> entry
+    CanvasWidget* _canvas = nullptr;
+    std::map<QString, LuaDrawing> _drawings;       // script name -> last drawing
 
 private slots:
     void on_pb_run_clicked();

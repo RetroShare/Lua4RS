@@ -177,4 +177,10 @@ private:
 #define L4R_CHANNEL_SUBSCRIBED          19030
 #define L4R_CHANNEL_UNSUBSCRIBED        19040
 
+//------------------------------------------------------------------------------
+//  Events from the network
+//------------------------------------------------------------------------------
+#define L4R_NET_CONNECTION_FAILED       20000   // a connection could not be authenticated
+#define L4R_NET_ADDRESS_CHANGED         20010   // own local or external address changed
+
 #endif // LUAEVENT_H
