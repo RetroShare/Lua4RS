@@ -229,8 +229,7 @@ const std::vector<LuaBinding> kBindings = {
       QT_TRANSLATE_NOOP("LuaBindings", "joins a nearby lobby, with the default lobby identity or the own identity given second, and joins it again at startup; "
           "returns true on success") },
     { "chat", "leaveLobby(\"LOBBY_CHAT_ID\")",   W, chat_leaveLobby,
-      QT_TRANSLATE_NOOP("LuaBindings", "leaves a lobby and stops joining it at startup; returns true if it was joined. "
-          "A tab of it open in the chat window stays until closed") },
+      QT_TRANSLATE_NOOP("LuaBindings", "leaves a lobby and stops joining it at startup; returns true if it was joined") },
 
     { "files", "fileRequest(\"filename\", \"FILE_HASH\", 0)", W, file_fileRequest,
       QT_TRANSLATE_NOOP("LuaBindings", "Request a download (name, hash, size in bytes); replace the example size") },

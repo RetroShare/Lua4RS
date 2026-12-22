@@ -169,7 +169,7 @@ extern "C" {
     }
 
     // chat.leaveLobby(lobby) -> true if it was joined. Like the GUI, also stops joining it
-    // again at startup (auto-subscribe). A lobby tab open in the chat window stays until closed.
+    // again at startup (auto-subscribe). An open lobby page in the GUI closes as well (checked).
     int chat_leaveLobby(lua_State* L)
     {
         ChatLobbyId id;
