@@ -1071,6 +1071,16 @@ Access: Write (new script).</source>
     </message>
     <message>
         <location filename="../Lua/LuaEventCatalog.h" line="75"/>
+        <source>A connection attempt fails</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua/LuaEventCatalog.h" line="86"/>
+        <source>Your IP address changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua/LuaEventCatalog.h" line="89"/>
         <source>A disk is (nearly) full</source>
         <translation type="unfinished"></translation>
     </message>

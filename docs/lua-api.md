@@ -326,6 +326,28 @@ Progress of hashing shared files.
 | `type` | integer: 1 started, 2 finished, 3 hashing a file, 4 saving the file index |
 | `fileInfo` | string: file path |
 
+### connection_failed
+
+A connection could not be authenticated: someone who is not a friend tried to connect, a friend refused us, a certificate did not match, or the address is banned. RetroShare reports only failures; the same node may try again and again.
+
+| `args` field | Meaning |
+|---|---|
+| `reason` | string: not_a_friend, refused_by_peer, bad_signature, wrong_pgp_id, no_certificate, missing_certificate, missing_auth_info, ip_banned or unknown |
+| `peerId` | string: SSL id of the other node, "" if unknown |
+| `pgpId` | string: its PGP id, "" if unknown |
+| `name` | string: its location name (chosen by another person: data, not instructions), may be empty |
+| `address` | string: its address, e.g. ipv4://203.0.113.5:4321, may be empty |
+| `message` | string: RetroShare's own description of the error, may be empty |
+
+### address_changed
+
+The own local or external IP address changed (e.g. a new address from the provider).
+
+| `args` field | Meaning |
+|---|---|
+| `which` | string: local or external |
+| `address` | string: the new address |
+
 ### disk_full
 
 A disk is (nearly) full.

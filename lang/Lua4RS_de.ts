@@ -1085,6 +1085,16 @@ Zugriff: Schreiben (neues Skript).</translation>
     </message>
     <message>
         <location filename="../Lua/LuaEventCatalog.h" line="75"/>
+        <source>A connection attempt fails</source>
+        <translation>Ein Verbindungsversuch scheitert</translation>
+    </message>
+    <message>
+        <location filename="../Lua/LuaEventCatalog.h" line="86"/>
+        <source>Your IP address changes</source>
+        <translation>Ihre IP-Adresse ändert sich</translation>
+    </message>
+    <message>
+        <location filename="../Lua/LuaEventCatalog.h" line="89"/>
         <source>A disk is (nearly) full</source>
         <translation>Ein Laufwerk ist (fast) voll</translation>
     </message>
