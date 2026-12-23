@@ -17,6 +17,7 @@ class QListWidget;
 class QListWidgetItem;
 class QNetworkAccessManager;
 class CanvasWidget;
+class QTimer;
 
 class Lua4RSWidget : public MainPage
 {
@@ -57,6 +58,9 @@ private:
     void updateTimerLastRun();
     // Shows the drawing of the active script in the Canvas tab.
     void showDrawing();
+    // Countdown of runs planned with rs.runLater in the Auto column.
+    void updatePlannedRuns();
+    void showScriptMenu(const QPoint& pos);
 
     Ui::Lua4RSWidget* ui;
     LuaCore* _lua;
@@ -75,6 +79,7 @@ private:
     std::map<unsigned, QListWidgetItem*> _eventItems; // event id -> entry
     CanvasWidget* _canvas = nullptr;
     std::map<QString, LuaDrawing> _drawings;       // script name -> last drawing
+    QTimer* _plannedTimer = nullptr;               // ticks while runs are planned
 
 private slots:
     void on_pb_run_clicked();

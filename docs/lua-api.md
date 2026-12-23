@@ -38,6 +38,7 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 | `rs.luaFolder()` | read | path to Lua4RS folder |
 | `rs.version()` | read | returns the versions of the running RetroShare: gui and lib (libretroshare), with git commit if the build has it |
 | `rs.plugins()` | read | returns the loaded plugins: name, version and revision. Plugins may report any revision; for Lua4RS it is the git commit: string.format("%07x", revision) |
+| `rs.runLater(10)` | read | runs this script again in 1 to 86400 seconds, counted from the end of this run, with trigger = "later" and args nil; also when automation is off. One planned run per script: a new call replaces it, nil cancels it. Returns the seconds left of the replaced run, or nil. Takes effect only if this run ends without error; keep state between runs in the store. Not in test runs, not across restarts; saving the script, switching automation off or Cancel in the script list drop the planned run |
 
 ### peers
 
@@ -196,7 +197,26 @@ just then); later than that it is skipped. Startup scripts run a few seconds aft
 RetroShare starts (15 by default, set in RetroShare's settings, page
 Lua4RS). Right after the start RetroShare may not know all identities
 yet, so `mail.sendMail` can fail with "unknown recipient": a script
-that sends mail should try again on a timer.
+that sends mail should try again, e.g. with `rs.runLater(60)`.
+
+Every run sets the variable `trigger` to why the script runs: `timer`,
+`once`, `startup`, `shutdown`, the event name (e.g. `chat_message`),
+`later` (planned with `rs.runLater`), `manual` (Run in the editor),
+`agent` (MCP `run_script` by name) or `test` (MCP test run with
+simulated `args`, or ad-hoc code). `args` is nil unless an event or a
+test run gave it.
+
+`rs.runLater(seconds)` plans one more run of the script itself, also
+with automation off: a series of measurements started with Run, a retry,
+or long work in pieces under the 5 s limit. Keep what the next run needs
+in the store:
+
+```lua
+-- every 10 s for 2 minutes, started with Run
+if trigger == "manual" then store.set("until", os.time() + 120) end
+print(config.getCurrentDataRates())
+if os.time() < (store.get("until") or 0) then rs.runLater(10) end
+```
 
 ### chat_message
 

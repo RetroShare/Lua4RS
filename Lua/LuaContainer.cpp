@@ -57,7 +57,7 @@ void LuaContainer::setTriggers(const LuaTriggers& triggers)
     if(!_triggers.every) _timerLastRun = QDateTime();
 }
 
-bool LuaContainer::isTriggered(const LuaEvent& event)
+bool LuaContainer::isTriggered(const LuaEvent& event, const char** kind)
 {
     if(!_enabled) return false;
     const QTime time = event.timeStamp.time();
@@ -75,6 +75,7 @@ bool LuaContainer::isTriggered(const LuaEvent& event)
         {
             _timerLastRun = at.addMSecs(-at.time().msec());
             triggered = true;
+            if(kind) *kind = "timer";
         }
         // Not run since the time it was due. Ticks come only between runs, so
         // a busy worker makes them late; a short restart is caught up too.
@@ -83,6 +84,7 @@ bool LuaContainer::isTriggered(const LuaEvent& event)
            at >= due && at < due.addSecs(LuaTriggers::kOnceLateSeconds))
         {
             _onceLastRun = at;
+            if(kind && !triggered) *kind = "once";
             triggered = true;
         }
         break;

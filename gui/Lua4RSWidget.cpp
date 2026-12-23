@@ -81,6 +81,12 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
         _drawings[name] = drawing;
         if(_activeContainer && _activeContainer->getName() == name) _canvas->setDrawing(drawing);
     }, Qt::QueuedConnection);
+    _plannedTimer = new QTimer(this);
+    _plannedTimer->setInterval(1000);
+    connect(_plannedTimer, &QTimer::timeout, this, &Lua4RSWidget::updatePlannedRuns);
+    connect(_lua, &LuaCore::runLaterChanged, this, &Lua4RSWidget::updatePlannedRuns, Qt::QueuedConnection);
+    ui->tw_allscripts->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui->tw_allscripts, &QWidget::customContextMenuRequested, this, &Lua4RSWidget::showScriptMenu);
     connect(_lua, &LuaCore::manualRunFinished, this, [this](bool success) {
         _running = false;
         ui->runStatus->setText(success ? tr("Finished. Results appear in Output.") : tr("Script failed - see Output."));
@@ -360,6 +366,57 @@ void Lua4RSWidget::refreshScripts()
     ui->tw_allscripts->setSortingEnabled(true);
     filterScripts(ui->le_scriptfilter->text());
     selectActiveScript();
+    updatePlannedRuns();
+}
+
+void Lua4RSWidget::updatePlannedRuns()
+{
+    const auto planned = _lua->later().planned();
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    std::lock_guard<std::recursive_mutex> scriptsLock(_lua->scriptsMutex());
+    for(int row = 0; row < ui->tw_allscripts->rowCount(); ++row)
+    {
+        const QTableWidgetItem* name = ui->tw_allscripts->item(row, 0);
+        QTableWidgetItem* status = ui->tw_allscripts->item(row, 1);
+        if(!name || !status) continue;
+        LuaContainer* container = nullptr;
+        const bool enabled = _lua->codeList()->itemByName(name->text(), container) && container->getEnabled();
+        QString text = enabled ? tr("On") : tr("Off");
+        QString tip = enabled ? tr("Automation enabled") : tr("Automation disabled");
+        const auto it = planned.find(name->text());
+        if(it != planned.end())
+        {
+            const qint64 left = qMax<qint64>(0, now.secsTo(it->second));
+            const QString countdown = left < 60 ? tr("%1 s").arg(left)
+                                    : left < 3600 ? tr("%1 min").arg((left + 59) / 60)
+                                    : tr("%1 h").arg((left + 3599) / 3600);
+            // Only the countdown: the column sizes to its contents, the dot still says on/off.
+            text = countdown;
+            tip += "\n" + tr("Runs again at %1 (planned by the script with rs.runLater). Right-click to cancel.")
+                              .arg(DateTime::formatTime(it->second.toLocalTime().time()));
+        }
+        if(status->text() != text) status->setText(text);
+        if(status->toolTip() != tip) status->setToolTip(tip);
+    }
+    if(planned.empty()) _plannedTimer->stop();
+    else if(!_plannedTimer->isActive()) _plannedTimer->start();
+}
+
+void Lua4RSWidget::showScriptMenu(const QPoint& pos)
+{
+    const auto planned = _lua->later().planned();
+    const QTableWidgetItem* item = ui->tw_allscripts->itemAt(pos);
+    const QTableWidgetItem* nameItem = item ? ui->tw_allscripts->item(item->row(), 0) : nullptr;
+    const QString name = nameItem ? nameItem->text() : QString();
+    QMenu menu(this);
+    QAction* one = menu.addAction(tr("Cancel planned run"));
+    one->setEnabled(!name.isEmpty() && planned.count(name));
+    QAction* all = menu.addAction(tr("Cancel all planned runs"));
+    all->setEnabled(!planned.empty());
+    QAction* chosen = menu.exec(ui->tw_allscripts->viewport()->mapToGlobal(pos));
+    if(chosen == one) _lua->cancelRunLater(name, tr("cancelled by the user"));
+    else if(chosen == all) _lua->cancelAllRunLater();
+    updatePlannedRuns();
 }
 
 void Lua4RSWidget::selectActiveScript()
@@ -630,12 +687,16 @@ bool Lua4RSWidget::saveScript()
     const QString oldCode = _activeContainer->getCode();
     // A draft kept from a script the agent deleted is not the user's own code.
     const bool createdInGui = _draft && !_draftUntrusted;
+    const bool wasEnabled = _activeContainer->getEnabled();
     _activeContainer->setName(name);
     _activeContainer->setDesc(ui->le_scriptdesc->text());
     _activeContainer->setCode(ui->pte_luacode->toPlainText());
     // Before saveAll: the worker may run the new code right after the unlock.
     _lua->trustStore().guiSaved(oldName, oldCode, name, _activeContainer->getCode(), createdInGui);
     _activeContainer->setEnabled(ui->cbx_enable->isChecked());
+    // A planned run executes the code it was planned with; switching automation off stops it.
+    if(!_draft && _activeContainer->getCode() != oldCode) _lua->cancelRunLater(oldName, tr("script saved with changes"));
+    else if(!_draft && wasEnabled && !_activeContainer->getEnabled()) _lua->cancelRunLater(oldName, tr("automation switched off"));
     LuaTriggers triggers;
     triggers.window = ui->cbx_timeconstraint->isChecked();
     triggers.windowFrom = ui->tied_timefrom->time();

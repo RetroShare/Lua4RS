@@ -78,6 +78,7 @@ LuaCore::LuaCore() :
     LuaSandbox::snapshot(L);
     LuaStore::install(L, &_store);
     LuaCanvas::install(L, &_canvas);
+    LuaLater::install(L, &_later);
     qRegisterMetaType<LuaDrawing>("LuaDrawing");
     registerBindings();
 
@@ -125,6 +126,7 @@ void LuaCore::shutDown()
         _manualPending = false;
         _agentRuns.clear(); // waiting requesters time out
     }
+    _later.cancelAll(); // planned runs do not survive a restart
     _cancel = false; // Give shutdown handlers the same bounded execution budget.
     LuaEvent event;
     event.eventId = L4R_SHUTDOWN;
@@ -157,6 +159,12 @@ const std::vector<LuaBinding> kBindings = {
     { "rs", "plugins()",                R, rs_plugins,
       QT_TRANSLATE_NOOP("LuaBindings", "returns the loaded plugins: name, version and revision. Plugins may report any revision; "
           "for Lua4RS it is the git commit: string.format(\"%07x\", revision)") },
+    { "rs", "runLater(10)",             R, LuaLater::luaRunLater,
+      QT_TRANSLATE_NOOP("LuaBindings", "runs this script again in 1 to 86400 seconds (at least 10 if the script is not approved), counted from "
+          "the end of this run, with trigger = \"later\" and args nil; also when automation is off. One planned run per script: a new call replaces it, nil cancels it. "
+          "Returns the seconds left of the replaced run, or nil. Takes effect only if this run ends without error; "
+          "keep state between runs in the store. Not in test runs, not across restarts; saving the script, switching "
+          "automation off or Cancel in the script list drop the planned run") },
 
     { "peers", "getOwnId()",                  R, peers_getOwnId,       QT_TRANSLATE_NOOP("LuaBindings", "returns own SSL id (peer id)") },
     { "peers", "getOnlineList()",             R, peers_getOnlineList,  QT_TRANSLATE_NOOP("LuaBindings", "returns list of online friends (SSL id)") },
@@ -387,9 +395,11 @@ bool LuaCore::queueManualRun(const QString& code, const QString& name, LuaTrust 
 }
 
 std::shared_ptr<LuaAgentRun> LuaCore::queueAgentRun(const QString& name, const QString& code,
-                                                    LuaTrust trust, const QJsonObject* args, bool adHoc)
+                                                    LuaTrust trust, const QJsonObject* args, bool adHoc,
+                                                    const QString& trigger)
 {
     auto run = std::make_shared<LuaAgentRun>();
+    run->trigger = trigger;
     run->adHoc = adHoc;
     run->name = name;
     run->code = code;
@@ -405,6 +415,7 @@ bool LuaCore::processEventQueue()
 {
     std::unique_ptr<LuaEvent> event;
     std::shared_ptr<LuaAgentRun> agentRun;
+    std::optional<std::pair<QString, LuaLater::Planned>> planned;
     QString manualCode, manualName;
     LuaTrust manualTrust = LuaTrust::SandboxReadOnly;
     bool manual = false;
@@ -424,14 +435,25 @@ bool LuaCore::processEventQueue()
             agentRun = _agentRuns.front();
             _agentRuns.pop_front();
         }
+        // Planned runs and events take turns: several scripts that plan
+        // short runs could otherwise always have one due and hold back
+        // every event and timer tick.
+        else if(_eventsTurn && _events.size())
+        {
+            event = _events.pop();
+            _eventsTurn = false;
+        }
+        else if((planned = _later.takeDue())) _eventsTurn = true;
         else if(_events.size())
         {
             event = _events.pop();
+            _eventsTurn = false;
         }
         else return false;
     }
     if(manual) emit manualRunFinished(runLuaByString(manualCode, manualName, manualTrust));
     else if(agentRun) runAgent(*agentRun);
+    else if(planned) runPlanned(planned->first, planned->second);
     else dispatchEvent(*event);
     return true;
 }
@@ -454,37 +476,146 @@ void LuaCore::dispatchEvent(const LuaEvent& event)
 {
     // Snapshot under the same lock used by the editor; never retain raw script
     // pointers while Lua runs or while the user can save/delete a script.
-    std::vector<std::pair<QString, QString>> scripts;
+    struct Triggered { QString name, code, trigger; };
+    std::vector<Triggered> scripts;
+    const QString eventTrigger = triggerName(event.eventId);
     {
         std::lock_guard<std::recursive_mutex> lock(_scriptsMutex);
         for(auto container : *_luaList)
-            if(container->isTriggered(event))
+        {
+            const char* kind = nullptr;
+            if(container->isTriggered(event, &kind))
             {
-                scripts.emplace_back(container->getName(), container->getCode());
+                scripts.push_back({ container->getName(), container->getCode(),
+                                    kind ? QString::fromLatin1(kind) : eventTrigger });
                 // Keep the timer's last run across crashes (saveAll only runs
                 // on a clean shutdown); otherwise it would run early after a restart.
                 if(event.eventId == L4R_TIMERTICK && !_luaList->saveSettings(container))
                     RS_ERR("could not save the last run of ", container->getName().toStdString());
             }
+        }
     }
     for(const auto& script : scripts)
     {
         if(_cancel) break;
-        const LuaTrustStore::Status status = _trust.status(script.first, script.second);
-        QString note;
-        if(status.state == LuaTrustStore::State::Modified)
-            note = QObject::tr(" [%1: changed since approval]").arg(luaTrustName(status.effective));
-        else if(status.state == LuaTrustStore::State::ChangedExample)
-            note = QObject::tr(" [%1: changed example, not approved]").arg(luaTrustName(status.effective));
-        else if(status.state == LuaTrustStore::State::Unknown || status.state == LuaTrustStore::State::Bundled)
-            note = QObject::tr(" [%1: not approved]").arg(luaTrustName(status.effective));
-        else if(status.effective != LuaTrust::Trusted)
-            note = QString(" [%1]").arg(luaTrustName(status.effective));
-        logLine("info", QObject::tr("running %1%2 — trigger: %3").arg(script.first, note, triggerName(event.eventId)),
-                script.first);
-        emit scriptTriggered(script.first);
-        runLuaByEvent(script.first, script.second, event);
+        logRunStart(script.name, script.code, script.trigger);
+        emit scriptTriggered(script.name);
+        runLuaByEvent(script.name, script.code, event, script.trigger);
     }
+}
+
+void LuaCore::logRunStart(const QString& name, const QString& code, const QString& trigger)
+{
+    const LuaTrustStore::Status status = _trust.status(name, code);
+    QString note;
+    if(status.state == LuaTrustStore::State::Modified)
+        note = QObject::tr(" [%1: changed since approval]").arg(luaTrustName(status.effective));
+    else if(status.state == LuaTrustStore::State::ChangedExample)
+        note = QObject::tr(" [%1: changed example, not approved]").arg(luaTrustName(status.effective));
+    else if(status.state == LuaTrustStore::State::Unknown || status.state == LuaTrustStore::State::Bundled)
+        note = QObject::tr(" [%1: not approved]").arg(luaTrustName(status.effective));
+    else if(status.effective != LuaTrust::Trusted)
+        note = QString(" [%1]").arg(luaTrustName(status.effective));
+    logLine("info", QObject::tr("running %1%2 — trigger: %3").arg(name, note, trigger), name);
+}
+
+void LuaCore::runPlanned(const QString& name, const LuaLater::Planned& planned)
+{
+    QString code;
+    {
+        std::lock_guard<std::recursive_mutex> lock(_scriptsMutex);
+        LuaContainer* container = nullptr;
+        if(_luaList->itemByName(name, container))
+        {
+            code = container->getCode();
+            if(code == planned.code) container->noteRun(QDateTime::currentDateTime());
+        }
+    }
+    if(code != planned.code) // saving or deleting normally cancels it already
+    {
+        logLine("info", QObject::tr("planned run of %1 dropped: the script changed").arg(name), name);
+        emit runLaterChanged();
+        return;
+    }
+    logRunStart(name, code, "later");
+    emit scriptTriggered(name);
+    emit runLaterChanged();
+    RsStackMutex lock(_mutexRunLua);
+    executeLocked(name, code, trustForScript(name, code), nullptr, "later");
+}
+
+bool LuaCore::cancelRunLater(const QString& name, const QString& reason)
+{
+    const bool cancelled = _later.cancel(name);
+    if(cancelled)
+    {
+        logLine("info", QObject::tr("planned run of %1 cancelled: %2").arg(name, reason), name);
+        emit runLaterChanged();
+    }
+    return cancelled;
+}
+
+int LuaCore::cancelAllRunLater()
+{
+    const int count = _later.cancelAll();
+    if(count)
+    {
+        logLine("info", QObject::tr("%n planned run(s) cancelled", nullptr, count));
+        emit runLaterChanged();
+    }
+    return count;
+}
+
+void LuaCore::finishRunLater(const QString& name, bool ok)
+{
+    QString savedCode;
+    bool exists = false;
+    double minSeconds = LuaLater::kMinSeconds;
+    if(_later.wasCalled())
+    {
+        std::lock_guard<std::recursive_mutex> lock(_scriptsMutex);
+        LuaContainer* container = nullptr;
+        exists = _luaList->itemByName(name, container);
+        if(exists) savedCode = container->getCode();
+        // Like the agent's timers: code nobody approved (all the agent writes)
+        // must not run every second on its own.
+        if(exists && _trust.status(name, savedCode).state != LuaTrustStore::State::Approved)
+            minSeconds = LuaLater::kMinSecondsUnapproved;
+    }
+    const LuaLater::Outcome outcome = _later.end(ok, savedCode, exists, minSeconds);
+    QString note;
+    switch(outcome)
+    {
+    case LuaLater::Outcome::None: return;
+    case LuaLater::Outcome::Planned:
+        note = _later.lastRaised()
+            ? QObject::tr("runs again in %1 s (at least %1 s for scripts that are not approved)").arg(_later.lastSeconds())
+            : QObject::tr("runs again in %1 s").arg(_later.lastSeconds());
+        if(_later.lastRaised()) logLine("info", note, name);
+        emit runLaterChanged();
+        break;
+    case LuaLater::Outcome::Cancelled:
+        note = QObject::tr("planned run cancelled by the script");
+        emit runLaterChanged();
+        break;
+    case LuaLater::Outcome::NotAllowed:
+        note = _shutDownImminent ? QObject::tr("rs.runLater ignored: RetroShare is shutting down")
+                                 : QObject::tr("rs.runLater ignored: test and ad-hoc runs plan no runs");
+        break;
+    case LuaLater::Outcome::FailedRun:
+        note = QObject::tr("rs.runLater ignored: the run failed");
+        break;
+    case LuaLater::Outcome::NotSaved:
+        note = QObject::tr("rs.runLater ignored: save the script first (a planned run executes the saved code)");
+        break;
+    case LuaLater::Outcome::CancelledMeanwhile:
+        note = QObject::tr("rs.runLater ignored: cancelled while the script ran");
+        break;
+    }
+    if(_capture) _capture->notes << note;
+    // A plan that worked is visible in the script list; say only what went wrong.
+    if(outcome != LuaLater::Outcome::Planned && outcome != LuaLater::Outcome::Cancelled)
+        logLine("info", note, name);
 }
 
 void addSettingsToLua(lua_State  *L, int top, LuaEventParameters *settings, int8_t skipLvl);
@@ -496,8 +627,11 @@ LuaTrust LuaCore::trustForScript(const QString& name, const QString& code) const
 
 void LuaCore::forgetScriptState(const QString& name)
 {
-    std::lock_guard<std::mutex> lock(_forgetMutex);
-    _forget.push_back(name.toStdString());
+    {
+        std::lock_guard<std::mutex> lock(_forgetMutex);
+        _forget.push_back(name.toStdString());
+    }
+    cancelRunLater(name, QObject::tr("script renamed, replaced or deleted"));
 }
 
 void LuaCore::applyForgottenStatesLocked()
@@ -512,7 +646,7 @@ void LuaCore::applyForgottenStatesLocked()
 }
 
 bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust trust, const LuaEvent* event,
-                            const QJsonObject* jsonArgs)
+                            const QString& trigger, const QJsonObject* jsonArgs)
 {
     if(!L || !_ready || _cancel) return false;
     applyForgottenStatesLocked();
@@ -544,11 +678,19 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
             reportLuaErrors(L, LUA_ERRRUN, trust);
             return false;
         }
-        if(trust == LuaTrust::Trusted) lua_setglobal(L, "args");
+        const QByteArray triggerBytes = trigger.toUtf8();
+        if(trigger.isEmpty()) lua_pushnil(L);
+        else lua_pushlstring(L, triggerBytes.constData(), triggerBytes.size());
+        if(trust == LuaTrust::Trusted)
+        {
+            lua_setglobal(L, "trigger");
+            lua_setglobal(L, "args");
+        }
         else
         {
             LuaSandbox::pushEnv(L, scriptName);
-            lua_insert(L, -2);
+            lua_insert(L, -3);
+            lua_setfield(L, -3, "trigger");
             lua_setfield(L, -2, "args");
             lua_pop(L, 1);
         }
@@ -557,8 +699,10 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
         LuaSandbox::MemoryScope memory(_memory, trust != LuaTrust::Trusted);
         _store.begin(name, _storeMode);
         _canvas.begin();
+        _later.begin(name, code, _storeMode == LuaStore::Mode::Normal && !_shutDownImminent);
         result = lua_pcall(L, 0, 0, 0);
         _store.end(); // also after errors: what the script stored, it meant to store
+        finishRunLater(name, result == LUA_OK);
         // Unlike the store, a failed run keeps the previous drawing (no half
         // charts); simulated data never replaces the real one.
         const bool drew = _canvas.used();
@@ -578,7 +722,7 @@ bool LuaCore::runLuaByString(const QString& code, const QString& name, LuaTrust 
     RsStackMutex lock(_mutexRunLua);
     if(trust != LuaTrust::Trusted)
         logInfo(QObject::tr("running %1 as %2").arg(name, luaTrustName(trust)));
-    return executeLocked(name.isEmpty() ? QString("editor") : name, code, trust, nullptr);
+    return executeLocked(name.isEmpty() ? QString("editor") : name, code, trust, nullptr, "manual");
 }
 
 bool LuaCore::configureJsonApi(const QString& url, const QString& username,
@@ -617,7 +761,7 @@ void LuaCore::runLuaByName(const QString& name)
         code = container->getCode();
     }
     RsStackMutex lock(_mutexRunLua);
-    executeLocked(name, code, trustForScript(name, code), nullptr);
+    executeLocked(name, code, trustForScript(name, code), nullptr, "manual");
 }
 
 void addSettingsEntryToLua(lua_State *L, int top, const QString &type, const QVariant& value, const QString &name)
@@ -696,10 +840,10 @@ void addSettingsToLua(lua_State  *L, int top, LuaEventParameters *settings, int8
     }
 }
 
-void LuaCore::runLuaByEvent(const QString& name, const QString& code, const LuaEvent& event)
+void LuaCore::runLuaByEvent(const QString& name, const QString& code, const LuaEvent& event, const QString& trigger)
 {
     RsStackMutex lock(_mutexRunLua);
-    executeLocked(name, code, trustForScript(name, code), &event);
+    executeLocked(name, code, trustForScript(name, code), &event, trigger);
 }
 
 void LuaCore::reportLuaErrors(lua_State *L, int status, LuaTrust trust)
@@ -823,7 +967,7 @@ void LuaCore::runAgent(LuaAgentRun& run)
         // Tests must not change the real store; ad-hoc code gets a throwaway one.
         _storeMode = run.adHoc ? LuaStore::Mode::Ephemeral
                    : run.hasArgs ? LuaStore::Mode::DiscardWrites : LuaStore::Mode::Normal;
-        result.ok = executeLocked(run.name, run.code, run.trust, nullptr, run.hasArgs ? &run.args : nullptr);
+        result.ok = executeLocked(run.name, run.code, run.trust, nullptr, run.trigger, run.hasArgs ? &run.args : nullptr);
         _storeMode = LuaStore::Mode::Normal;
         _capture = nullptr;
     }

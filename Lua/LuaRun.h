@@ -24,6 +24,8 @@ struct LuaRunResult
     // What the run drew with canvas.*, if it did; after an error what it
     // drew until then. Unlike the GUI, the agent also gets test runs.
     std::optional<LuaDrawing> drawing;
+    // What the run asked for that only real runs do (rs.runLater, ...)
+    QStringList notes;
 };
 
 // A run requested by the MCP agent; the Lua worker executes it. The requester
@@ -39,6 +41,7 @@ struct LuaAgentRun
     bool hasArgs = false;     // simulated event data for `args`
     bool adHoc = false;       // code from the agent, not a saved script
     QJsonObject args;
+    QString trigger;          // value of the Lua variable `trigger`
 
     std::atomic<int> phase{ Pending };
     std::promise<LuaRunResult> result;

@@ -54,7 +54,10 @@ public:
     QString getTriggerNames() const;
 
     // Whether the event starts the script; remembers the run if so.
-    bool isTriggered(const LuaEvent& event);
+    // kind: for timer ticks "timer" or "once", else unchanged.
+    bool isTriggered(const LuaEvent& event, const char** kind = nullptr);
+    // A run not started by a trigger (rs.runLater) counts as last run too.
+    void noteRun(const QDateTime& at) { _lastRun = at; }
 
     // Last automatic run (any trigger); invalid if the script never ran.
     QDateTime getLastRun() const { return _lastRun; }

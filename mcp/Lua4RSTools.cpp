@@ -109,6 +109,9 @@ QJsonObject scriptInfo(LuaCore* core, LuaContainer* c)
     };
     const QDateTime lastRun = c->getLastRun();
     if(lastRun.isValid()) info.insert("last_run", lastRun.toString(Qt::ISODate));
+    const auto planned = core->later().planned();
+    const auto next = planned.find(c->getName());
+    if(next != planned.end()) info.insert("next_run", next->second.toLocalTime().toString(Qt::ISODate));
     return info;
 }
 
@@ -159,7 +162,7 @@ void addEnvironmentTools(McpProtocol& p, LuaCore* core)
             { "sandbox", QJsonObject{
                 { "globals", QJsonArray{ "assert", "error", "ipairs", "next", "pairs", "pcall", "print", "rawequal",
                                          "rawget", "rawlen", "rawset", "select", "setmetatable", "getmetatable",
-                                         "tonumber", "tostring", "type", "xpcall", "_VERSION", "args" } },
+                                         "tonumber", "tostring", "type", "xpcall", "_VERSION", "args", "trigger" } },
                 { "libraries", QJsonArray{ "string (no dump)", "table", "math", "utf8", "coroutine",
                                            "os (time, date, clock, difftime)", "jsonapi (encode, decode, array, null; no call)" } },
                 { "namespaces", namespaces },
@@ -168,6 +171,11 @@ void addEnvironmentTools(McpProtocol& p, LuaCore* core)
                            "ad-hoc code gets an empty throwaway store. read_store shows a script's store." },
                 { "notes", "Text chunks only (no bytecode). Globals persist between runs of the same script. "
                            "args holds the event data of event-triggered runs, nil otherwise. "
+                           "trigger says why the script runs: timer, once, startup, shutdown, an event name (see "
+                           "list_events), later (rs.runLater), manual (Run in the GUI), agent (run_script by name) "
+                           "or test (run_script with args or code). "
+                           "rs.runLater(seconds) lets a script plan one more run of itself (state goes in the store; "
+                           "at least 10 s until the user approves the script). "
                            "print and rs.print write to the script output." } } },
             { "approval", "Only the user approves scripts, in the Lua4RS GUI (button Approve...). "
                           "The approval covers the exact code; any change makes the script sandbox-readonly again." }
@@ -292,6 +300,7 @@ McpResult storeScript(LuaCore* core, const QString& name, const QString& expecte
             core->codeList()->addItem(c);
             core->forgetScriptState(name); // never inherit globals of an older script of that name
         }
+        if(exists && code != current) core->cancelRunLater(name, "the MCP agent changed the script");
         c->setCode(code);
         if(hasDescription) c->setDesc(description);
         QDir().mkpath(QString::fromStdString(core->getPath()));
@@ -484,7 +493,9 @@ void addRunTools(McpProtocol& p, LuaCore* core)
         { "name", stringProperty("Saved script to run") },
         { "code", stringProperty("Lua code to run instead of a saved script") },
         { "args", QJsonObject{ { "type", "object" },
-                               { "description", "Simulated event data, available as `args` (see list_events)" } } } });
+                               { "description", "Simulated event data, available as `args` (see list_events)" } } },
+        { "trigger", stringProperty("Simulated value of the Lua variable `trigger` (e.g. an event name), only with "
+                                    "args or code; default \"test\"") } });
     run.call = [core](const QJsonObject& args) {
         QString name, code, error;
         if(!McpArgs::optionalString(args, "name", name, error) || !McpArgs::optionalString(args, "code", code, error))
@@ -495,6 +506,12 @@ void addRunTools(McpProtocol& p, LuaCore* core)
             return McpResult::fail("args must be an object.");
         const bool hasArgs = simulated.isObject();
         const QJsonObject simulatedArgs = simulated.toObject();
+        QString trigger;
+        if(!McpArgs::optionalString(args, "trigger", trigger, error)) return McpResult::fail(error);
+        if(!trigger.isEmpty() && !hasArgs && code.isEmpty())
+            return McpResult::fail("trigger can only be simulated together with args (or for code).");
+        if(trigger.size() > 100) return McpResult::fail("trigger is too long.");
+        if(trigger.isEmpty()) trigger = hasArgs || !code.isEmpty() ? "test" : "agent";
 
         LuaTrust trust = LuaTrust::SandboxReadOnly;
         QString envName = "(agent)";
@@ -514,7 +531,7 @@ void addRunTools(McpProtocol& p, LuaCore* core)
         }
 
         const std::shared_ptr<LuaAgentRun> queued =
-            core->queueAgentRun(envName, code, trust, hasArgs ? &simulatedArgs : nullptr, name.isEmpty());
+            core->queueAgentRun(envName, code, trust, hasArgs ? &simulatedArgs : nullptr, name.isEmpty(), trigger);
         if(!queued) return McpResult::fail("Lua is busy (too many queued runs) or not ready yet. Try again.");
         std::future<LuaRunResult> future = queued->result.get_future();
         if(future.wait_for(std::chrono::seconds(15)) != std::future_status::ready)
@@ -535,6 +552,7 @@ void addRunTools(McpProtocol& p, LuaCore* core)
             { "untrusted_text", result.drawing ? kUntrustedImageNote : kUntrustedNote }
         };
         if(!result.ok) out.insert("error", result.error);
+        if(!result.notes.isEmpty()) out.insert("notes", QJsonArray::fromStringList(result.notes));
         McpResult reply;
         if(result.drawing)
         {
@@ -706,6 +724,7 @@ void addTriggerTools(McpProtocol& p, LuaCore* core)
             t.window = window;
             if(window) { t.windowFrom = from; t.windowTo = to; }
             c->setTriggers(t);
+            if(c->getEnabled() && !enabled) core->cancelRunLater(name, "automation switched off");
             c->setEnabled(enabled);
             const bool saved = core->codeList()->saveAll();
             QJsonObject info = scriptInfo(core, c);

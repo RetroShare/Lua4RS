@@ -20,6 +20,7 @@
 #include "LuaBindings.h"
 #include "LuaCanvas.h"
 #include "LuaEvent.h"
+#include "LuaLater.h"
 #include "LuaRun.h"
 #include "LuaSandbox.h"
 #include "LuaStore.h"
@@ -63,7 +64,8 @@ public:
     // Run for the MCP agent, after the current run. Returns nullptr if the
     // queue is full or Lua is not ready. See LuaAgentRun for abandoning.
     std::shared_ptr<LuaAgentRun> queueAgentRun(const QString& name, const QString& code,
-                                               LuaTrust trust, const QJsonObject* args, bool adHoc);
+                                               LuaTrust trust, const QJsonObject* args, bool adHoc,
+                                               const QString& trigger);
     // Plugin log for get_logs: entries with id > since, optionally of one script,
     // at most limit (newest last).
     std::vector<LuaLogEntry> logEntries(quint64 since, const QString& script, int limit) const;
@@ -82,13 +84,19 @@ public:
     bool configureJsonApi(const QString& url, const QString& username,
                           const QString& password, QString& error);
     void runLuaByName(const QString& name);
-    void runLuaByEvent(const QString& name, const QString& code, const LuaEvent& event);
+    void runLuaByEvent(const QString& name, const QString& code, const LuaEvent& event, const QString& trigger);
 
     // Trust a stored script runs with (approval + hash rule, see LuaTrustStore).
     LuaTrust trustForScript(const QString& name, const QString& code) const;
     LuaTrustStore& trustStore() { return _trust; }
     McpSettings& mcpSettings() { return _mcpSettings; }
     LuaStore& store() { return _store; }
+    // Runs scripts planned for themselves with rs.runLater.
+    const LuaLater& later() const { return _later; }
+    // Any thread: drop the planned run of a script (also what a running run
+    // of it would plan), with a log line saying why. Returns whether one was planned.
+    bool cancelRunLater(const QString& name, const QString& reason);
+    int cancelAllRunLater();
     // Forget the sandbox globals of a script that was renamed or deleted, so a
     // later script of that name starts clean. Applied by the worker before and
     // after the next run (never blocks on a running script).
@@ -110,8 +118,14 @@ public:
 private:
     void applyForgottenStatesLocked(); // with _mutexRunLua held
     // args: event data, simulated data (jsonArgs) or nil
+    // trigger: why the script runs, the Lua variable `trigger` (timer, once,
+    // startup, shutdown, later, manual, agent, test or the event name)
     bool executeLocked(const QString& name, const QString& code, LuaTrust trust, const LuaEvent* event,
-                       const QJsonObject* jsonArgs = nullptr);
+                       const QString& trigger, const QJsonObject* jsonArgs = nullptr);
+    void runPlanned(const QString& name, const LuaLater::Planned& planned);
+    // "running <name> [level] — trigger: <trigger>"
+    void logRunStart(const QString& name, const QString& code, const QString& trigger);
+    void finishRunLater(const QString& name, bool ok);
     void runAgent(LuaAgentRun& run);
     // Log line for the GUI and get_logs (kind: info, error, output).
     // script: owner of the line, default: the script running now
@@ -139,6 +153,8 @@ private:
     LuaTrustStore _trust;
     LuaStore _store;
     LuaCanvas _canvas; // Lua worker only, under _mutexRunLua
+    LuaLater _later;
+    bool _eventsTurn = false; // after a planned run, a waiting event goes first (under _mutex)
     LuaStore::Mode _storeMode = LuaStore::Mode::Normal; // next run, Lua worker only
     McpSettings _mcpSettings;
     QStringList _writeFunctions;
@@ -181,6 +197,8 @@ signals:
     // Worker thread: a run of a script that used canvas.* ended without error
     // (not for test runs with simulated args or ad-hoc agent code).
     void canvasChanged(const QString& name, const LuaDrawing& drawing);
+    // Any thread: a run was planned, cancelled or started (rs.runLater).
+    void runLaterChanged();
     void clearOutput();
 };
 

@@ -34,6 +34,7 @@ HEADERS +=  \
     Lua/LuaCanvas.h \
     Lua/LuaRun.h \
     Lua/LuaSandbox.h \
+    Lua/LuaLater.h \
     Lua/LuaStore.h \
     Lua/LuaTrust.h \
     Lua/LuaTrustStore.h \
@@ -72,6 +73,7 @@ SOURCES +=  \
     Lua/LuaHttpOptions.cpp \
     Lua/LuaJsonApi.cpp \
     Lua/LuaSandbox.cpp \
+    Lua/LuaLater.cpp \
     Lua/LuaStore.cpp \
     Lua/LuaTrustStore.cpp \
     Lua4RSPlugin.cpp \
