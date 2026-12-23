@@ -176,6 +176,7 @@ void addEnvironmentTools(McpProtocol& p, LuaCore* core)
                            "or test (run_script with args or code). "
                            "rs.runLater(seconds) lets a script plan one more run of itself (state goes in the store; "
                            "at least 10 s until the user approves the script). "
+                           "rs.notify(title, text) shows the user a desktop notification; test runs only show it in the output. "
                            "print and rs.print write to the script output." } } },
             { "approval", "Only the user approves scripts, in the Lua4RS GUI (button Approve...). "
                           "The approval covers the exact code; any change makes the script sandbox-readonly again." }

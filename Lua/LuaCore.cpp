@@ -127,6 +127,7 @@ void LuaCore::shutDown()
         _agentRuns.clear(); // waiting requesters time out
     }
     _later.cancelAll(); // planned runs do not survive a restart
+    _notifications.clear();
     _cancel = false; // Give shutdown handlers the same bounded execution budget.
     LuaEvent event;
     event.eventId = L4R_SHUTDOWN;
@@ -159,6 +160,10 @@ const std::vector<LuaBinding> kBindings = {
     { "rs", "plugins()",                R, rs_plugins,
       QT_TRANSLATE_NOOP("LuaBindings", "returns the loaded plugins: name, version and revision. Plugins may report any revision; "
           "for Lua4RS it is the git commit: string.format(\"%07x\", revision)") },
+    { "rs", "notify(\"Title\", \"text\")", R, rs_notify,
+      QT_TRANSLATE_NOOP("LuaBindings", "shows a desktop notification (RetroShare toaster) with a title and an optional text; the header "
+          "always names this script. Plain text, title up to 100 and text up to 500 characters, 8 lines. Returns true, or false and why "
+          "(switched off on RetroShare's Notify page, too many waiting, test run). Test runs only report it") },
     { "rs", "runLater(10)",             R, LuaLater::luaRunLater,
       QT_TRANSLATE_NOOP("LuaBindings", "runs this script again in 1 to 86400 seconds (at least 10 if the script is not approved), counted from "
           "the end of this run, with trigger = \"later\" and args nil; also when automation is off. One planned run per script: a new call replaces it, nil cancels it. "
@@ -675,7 +680,7 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
         {
             lua_pop(L, 2); // nil args + chunk
             lua_pushstring(L, ("invalid args: " + argsError).toUtf8().constData());
-            reportLuaErrors(L, LUA_ERRRUN, trust);
+            reportLuaErrors(L, LUA_ERRRUN, trust); // agent test runs only, never automatic
             return false;
         }
         const QByteArray triggerBytes = trigger.toUtf8();
@@ -711,7 +716,7 @@ bool LuaCore::executeLocked(const QString& name, const QString& code, LuaTrust t
         if(drew && result == LUA_OK && _storeMode == LuaStore::Mode::Normal)
             emit canvasChanged(name, drawing);
     }
-    reportLuaErrors(L, result, trust);
+    noteRunResult(name, trigger, reportLuaErrors(L, result, trust));
     // A script deleted while it was running must not leave its globals behind.
     applyForgottenStatesLocked();
     return result == LUA_OK;
@@ -846,7 +851,7 @@ void LuaCore::runLuaByEvent(const QString& name, const QString& code, const LuaE
     executeLocked(name, code, trustForScript(name, code), &event, trigger);
 }
 
-void LuaCore::reportLuaErrors(lua_State *L, int status, LuaTrust trust)
+QString LuaCore::reportLuaErrors(lua_State *L, int status, LuaTrust trust)
 {
     std::string s;
     if ( status!=0 ) {
@@ -863,6 +868,64 @@ void LuaCore::reportLuaErrors(lua_State *L, int status, LuaTrust trust)
 
         lua_pop(L, 1); // remove error message
     }
+    return QString::fromStdString(s);
+}
+
+void LuaCore::noteRunResult(const QString& name, const QString& trigger, const QString& error)
+{
+    // Only runs nobody watches: not from the editor, the agent or a test.
+    if(trigger.isEmpty() || trigger == "manual" || trigger == "agent" || trigger == "test" ||
+       _storeMode != LuaStore::Mode::Normal || _shutDownImminent) return;
+    bool& failed = _lastRunFailed[name];
+    if(!error.isEmpty() && !failed)
+    {
+        LuaNotifications::Message message;
+        message.kind = LuaNotifications::Kind::Failure;
+        message.script = name;
+        message.title = QObject::tr("Script failed (trigger: %1)").arg(trigger);
+        message.text = error;
+        _notifications.post(message);
+    }
+    failed = !error.isEmpty();
+}
+
+bool LuaCore::notifyFromScript(const QString& title, const QString& text, const char*& why)
+{
+    const QString shown = text.isEmpty() ? title : title + QString::fromUtf8(" — ") + text;
+    if(_storeMode != LuaStore::Mode::Normal)
+    {
+        // As output, not in notes: the text comes from the script (untrusted for the agent).
+        emitAppendOutput(QObject::tr("[rs.notify, not shown in a test run] %1").arg(shown));
+        why = "test run";
+        return false;
+    }
+    if(_shutDownImminent) { why = "shutting down"; return false; }
+    LuaNotifications::Message message;
+    message.script = currentScript();
+    message.title = title;
+    message.text = text;
+    // Kind "output": written by the script, untrusted for the agent like print.
+    switch(_notifications.post(message))
+    {
+    case LuaNotifications::Result::Queued:
+        logLine("output", QObject::tr("notification: %1").arg(shown));
+        return true;
+    case LuaNotifications::Result::Off:
+        logLine("output", QObject::tr("notification not shown, switched off on RetroShare's Notify page: %1").arg(shown));
+        why = "switched off";
+        return false;
+    case LuaNotifications::Result::Full:
+        logLine("output", QObject::tr("notification not shown, too many waiting: %1").arg(shown));
+        why = "too many waiting";
+        return false;
+    }
+    return false;
+}
+
+QString LuaCore::currentScript() const
+{
+    std::lock_guard<std::mutex> lock(_logMutex);
+    return _runningScript;
 }
 
 // getter & setter

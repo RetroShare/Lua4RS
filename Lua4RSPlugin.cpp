@@ -10,6 +10,7 @@
 #include "Lua4RSNotify.h"
 #include "Lua4RSPlugin.h"
 #include "gui/Lua4RSWidget.h"
+#include "gui/Lua4RSToasterNotify.h"
 #include "interface/L4RInterface.h"
 #include "Lua/LuaCore.h"
 #include "service/p3Lua4RS.h"
@@ -54,11 +55,13 @@ Lua4RSPlugin::Lua4RSPlugin()
     _peers = nullptr;
     _pluginHandler = nullptr;
     _service = nullptr;
+    _toaster = nullptr;
 }
 
 void Lua4RSPlugin::stop()
 {
     if(!_service) return;
+    if(_toaster) _toaster->detach(); // no events posted while RetroShare shuts down
 #ifdef LUA4RS_MCP
     if(_service->mcpServer()) _service->mcpServer()->shutdown();
 #endif
@@ -108,11 +111,24 @@ MainPage* Lua4RSPlugin::qt_page() const
         // (the JSON API server itself is created after this page).
         if(_service && _service->mcpServer()) _service->mcpServer()->startWatching();
 #endif
+        toaster(); // from now on rs.notify can ask RetroShare for a toaster
         _mainpage = new Lua4RSWidget();
         L4R::L4RConfig->getCore()->setUi(dynamic_cast<Lua4RSWidget*>(_mainpage));
     }
 
     return _mainpage ;
+}
+
+Lua4RSToasterNotify* Lua4RSPlugin::toaster() const
+{
+    // RetroShare keeps the pointer (Notify page): always the same object.
+    if(!_toaster && _service) _toaster = new Lua4RSToasterNotify(_service->getCore()->notifications());
+    return _toaster;
+}
+
+ToasterNotify* Lua4RSPlugin::qt_toasterNotify()
+{
+    return toaster();
 }
 
 QIcon* Lua4RSPlugin::qt_icon() const

@@ -21,6 +21,7 @@
 #include "LuaCanvas.h"
 #include "LuaEvent.h"
 #include "LuaLater.h"
+#include "LuaNotifications.h"
 #include "LuaRun.h"
 #include "LuaSandbox.h"
 #include "LuaStore.h"
@@ -93,6 +94,12 @@ public:
     LuaStore& store() { return _store; }
     // Runs scripts planned for themselves with rs.runLater.
     const LuaLater& later() const { return _later; }
+    // Toasters of rs.notify and of failed automatic runs.
+    LuaNotifications& notifications() { return _notifications; }
+    // Lua worker, during a run: rs.notify. False and why if not shown.
+    bool notifyFromScript(const QString& title, const QString& text, const char*& why);
+    // Lua worker: name of the script that runs now ("" between runs).
+    QString currentScript() const;
     // Any thread: drop the planned run of a script (also what a running run
     // of it would plan), with a log line saying why. Returns whether one was planned.
     bool cancelRunLater(const QString& name, const QString& reason);
@@ -133,7 +140,10 @@ private:
     void logInfo(const QString& text) { logLine("info", text); }
     void recordLog(const QString& kind, const QString& text, const QString& script = QString());
     void dispatchEvent(const LuaEvent& event);
-    void reportLuaErrors(lua_State *L, int status, LuaTrust trust);
+    // Pops and logs the error of a failed run; returns its text ("" if ok).
+    QString reportLuaErrors(lua_State *L, int status, LuaTrust trust);
+    // Toaster when an automatic run fails after one that did not.
+    void noteRunResult(const QString& name, const QString& trigger, const QString& error);
     void registerBindings();
 
     const std::string _folderName;
@@ -155,6 +165,8 @@ private:
     LuaCanvas _canvas; // Lua worker only, under _mutexRunLua
     LuaLater _later;
     bool _eventsTurn = false; // after a planned run, a waiting event goes first (under _mutex)
+    LuaNotifications _notifications;
+    std::map<QString, bool> _lastRunFailed; // Lua worker only, automatic runs
     LuaStore::Mode _storeMode = LuaStore::Mode::Normal; // next run, Lua worker only
     McpSettings _mcpSettings;
     QStringList _writeFunctions;

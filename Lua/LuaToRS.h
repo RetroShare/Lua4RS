@@ -6,6 +6,7 @@
 extern "C" {
     int rs_print(lua_State* L);
     int rs_clear(lua_State* L);
+    int rs_notify(lua_State* L);
 }
 
 int inline getArgCount(lua_State* L);

@@ -225,6 +225,11 @@ def render(bindings, events):
         "print(config.getCurrentDataRates())",
         "if os.time() < (store.get(\"until\") or 0) then rs.runLater(10) end",
         "```",
+        "",
+        "`rs.notify(title, text)` shows a RetroShare toaster whose header always",
+        "names the script. Users switch these off on RetroShare's settings page",
+        "*Notify* (\"Notifications from scripts\"); a second switch there shows a",
+        "toaster when an automatic run fails after one that worked.",
     ]
     for name, label, description, args in events:
         lines += ["", "### " + name, "", description]

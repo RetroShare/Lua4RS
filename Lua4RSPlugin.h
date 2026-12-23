@@ -4,6 +4,7 @@
 #include <retroshare/rsplugin.h>
 
 class p3Lua4RS;
+class Lua4RSToasterNotify;
 
 class Lua4RSPlugin : public RsPlugin
 {
@@ -15,6 +16,7 @@ public:
     QTranslator     *qt_translator(QApplication *app, const QString &languageCode, const QString &externalDir) const;
     ConfigPage      *qt_config_page() const;
     QDialog         *qt_about_page() const;
+    ToasterNotify   *qt_toasterNotify();
 
     void    getPluginVersion(int &major, int &minor, int &build, int &svn_rev) const;
     void    setPlugInHandler(RsPluginHandler *pgHandler);
@@ -37,6 +39,8 @@ private:
     mutable RsPluginHandler *_pluginHandler;
     mutable RsPeers         *_peers;
     mutable p3Lua4RS        *_service;
+    mutable Lua4RSToasterNotify *_toaster;
+    Lua4RSToasterNotify *toaster() const; // GUI thread
 };
 
 #endif // LUA4RSPLUGIN_H

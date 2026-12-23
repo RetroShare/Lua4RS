@@ -38,7 +38,8 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 | `rs.luaFolder()` | read | path to Lua4RS folder |
 | `rs.version()` | read | returns the versions of the running RetroShare: gui and lib (libretroshare), with git commit if the build has it |
 | `rs.plugins()` | read | returns the loaded plugins: name, version and revision. Plugins may report any revision; for Lua4RS it is the git commit: string.format("%07x", revision) |
-| `rs.runLater(10)` | read | runs this script again in 1 to 86400 seconds, counted from the end of this run, with trigger = "later" and args nil; also when automation is off. One planned run per script: a new call replaces it, nil cancels it. Returns the seconds left of the replaced run, or nil. Takes effect only if this run ends without error; keep state between runs in the store. Not in test runs, not across restarts; saving the script, switching automation off or Cancel in the script list drop the planned run |
+| `rs.notify("Title", "text")` | read | shows a desktop notification (RetroShare toaster) with a title and an optional text; the header always names this script. Plain text, title up to 100 and text up to 500 characters, 8 lines. Returns true, or false and why (switched off on RetroShare's Notify page, too many waiting, test run). Test runs only report it |
+| `rs.runLater(10)` | read | runs this script again in 1 to 86400 seconds (at least 10 if the script is not approved), counted from the end of this run, with trigger = "later" and args nil; also when automation is off. One planned run per script: a new call replaces it, nil cancels it. Returns the seconds left of the replaced run, or nil. Takes effect only if this run ends without error; keep state between runs in the store. Not in test runs, not across restarts; saving the script, switching automation off or Cancel in the script list drop the planned run |
 
 ### peers
 
@@ -208,8 +209,8 @@ test run gave it.
 
 `rs.runLater(seconds)` plans one more run of the script itself, also
 with automation off: a series of measurements started with Run, a retry,
-or long work in pieces under the 5 s limit. Keep what the next run needs
-in the store:
+or long work in pieces under the 5 s limit. Scripts that are not approved
+wait at least 10 s. Keep what the next run needs in the store:
 
 ```lua
 -- every 10 s for 2 minutes, started with Run
@@ -217,6 +218,11 @@ if trigger == "manual" then store.set("until", os.time() + 120) end
 print(config.getCurrentDataRates())
 if os.time() < (store.get("until") or 0) then rs.runLater(10) end
 ```
+
+`rs.notify(title, text)` shows a RetroShare toaster whose header always
+names the script. Users switch these off on RetroShare's settings page
+*Notify* ("Notifications from scripts"); a second switch there shows a
+toaster when an automatic run fails after one that worked.
 
 ### chat_message
 

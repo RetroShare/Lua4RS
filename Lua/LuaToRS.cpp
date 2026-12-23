@@ -113,6 +113,24 @@ extern "C" {
         return 0;
     }
 
+    // rs.notify(title, text?) -> true | false, why
+    int rs_notify(lua_State* L)
+    {
+        size_t titleLength = 0, textLength = 0;
+        const char* title = luaL_checklstring(L, 1, &titleLength);
+        const char* text = luaL_optlstring(L, 2, "", &textLength);
+        if(titleLength + textLength > 64 * 1024) return luaL_error(L, "notification text too long");
+        bool shown = false;
+        const char* why = "";
+        // QStrings end before anything can raise a Lua error (longjmp).
+        shown = L4R::L4RConfig->getCore()->notifyFromScript(QString::fromUtf8(title, int(titleLength)),
+                                                            QString::fromUtf8(text, int(textLength)), why);
+        lua_pushboolean(L, shown);
+        if(shown) return 1;
+        lua_pushstring(L, why);
+        return 2;
+    }
+
     int rs_clear(lua_State* /*L*/)
     {
         emit L4R::L4RConfig->getCore()->emitClearOutput();

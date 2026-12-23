@@ -1,0 +1,9 @@
+TEMPLATE = app
+TARGET = tst_notifications
+QT = core
+CONFIG += console c++17
+CONFIG -= app_bundle
+INCLUDEPATH += ../../Lua
+SOURCES += tst_notifications.cpp ../../Lua/LuaNotifications.cpp
+HEADERS += ../../Lua/LuaNotifications.h
+!win32: LIBS += -pthread

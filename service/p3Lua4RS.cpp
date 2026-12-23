@@ -33,6 +33,7 @@ p3Lua4RS::p3Lua4RS() :
     // Script approvals live in this (signed + encrypted) config.
     _luaCore->trustStore().setChangedCallback([this]() { IndicateConfigChanged(); });
     _luaCore->mcpSettings().setChangedCallback([this]() { IndicateConfigChanged(); });
+    _luaCore->notifications().setChangedCallback([this]() { IndicateConfigChanged(); });
 #ifdef LUA4RS_MCP
     _mcp = new McpServer(_luaCore->mcpSettings(), createLua4RSProtocol(_luaCore));
 #endif
@@ -101,6 +102,7 @@ bool p3Lua4RS::saveList(bool& cleanup, std::list<RsItem*>& lst)
 
     auto keyValues = _luaCore->trustStore().toKeyValues();
     for(const auto& kv : _luaCore->mcpSettings().toKeyValues()) keyValues.push_back(kv);
+    for(const auto& kv : _luaCore->notifications().toKeyValues()) keyValues.push_back(kv);
     for(const auto& kv : keyValues)
     {
         RsTlvKeyValue entry;
@@ -128,6 +130,8 @@ bool p3Lua4RS::loadList(std::list<RsItem*>& load)
                     ; // script approval
                 else if(_luaCore->mcpSettings().fromKeyValue(kit->key, kit->value))
                     ; // MCP endpoint
+                else if(_luaCore->notifications().fromKeyValue(kit->key, kit->value))
+                    ; // toaster switches
                 else
                     RS_WARN("unknown key: ", kit->key);
 	    }

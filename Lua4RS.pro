@@ -35,6 +35,7 @@ HEADERS +=  \
     Lua/LuaRun.h \
     Lua/LuaSandbox.h \
     Lua/LuaLater.h \
+    Lua/LuaNotifications.h \
     Lua/LuaStore.h \
     Lua/LuaTrust.h \
     Lua/LuaTrustStore.h \
@@ -49,6 +50,7 @@ HEADERS +=  \
     Lua/LuaJsonApi.h \
     Lua4RSPlugin.h \
     Lua4RSNotify.h \
+    gui/Lua4RSToasterNotify.h \
     gui/Lua4RSWidget.h \
     gui/Lua4RSConfig.h \
     gui/Lua4RSTextEdit.h \
@@ -74,6 +76,7 @@ SOURCES +=  \
     Lua/LuaJsonApi.cpp \
     Lua/LuaSandbox.cpp \
     Lua/LuaLater.cpp \
+    Lua/LuaNotifications.cpp \
     Lua/LuaStore.cpp \
     Lua/LuaTrustStore.cpp \
     Lua4RSPlugin.cpp \
@@ -82,6 +85,7 @@ SOURCES +=  \
     gui/CanvasWidget.cpp \
     gui/ApprovalDialog.cpp \
     gui/LineDiff.cpp \
+    gui/Lua4RSToasterNotify.cpp \
     gui/Lua4RSWidget.cpp \
     gui/Lua4RSConfig.cpp \
     gui/Lua4RSTextEdit.cpp \
