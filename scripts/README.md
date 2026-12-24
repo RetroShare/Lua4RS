@@ -68,7 +68,7 @@ print the numbers as a list. They run read-only.
 |---|---|
 | `canvasDemo.lua` | Bar and pie chart from made-up data: a starting point for your own charts |
 | `friendsVersionOverview.lua` | Pie chart of the RetroShare versions your friends report, kept in the store |
-| `ipOverview.lua` | Your friends by network (clearnet, Tor, I2P), and the connections right now by IPv4, IPv6, Tor and I2P, incoming and outgoing |
+| `ipOverview.lua` | Your friends by network (clearnet, Tor, I2P), and the connections right now by IPv4 and IPv6 (TCP or UDP), Tor and I2P, incoming and outgoing |
 | `lastSeen.lua` | Bar chart of when your friends were last online; lists those gone for over six months |
 | `onlineHistory.lua` | Heatmap of when your friends are online, by weekday and hour (needs a timer, kept in the store) |
 | `trafficHistory.lua` | Traffic received and sent per day over 30 days, and the friends with the most traffic (needs a timer, kept in the store) |

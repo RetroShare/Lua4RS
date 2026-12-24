@@ -1,7 +1,9 @@
 -- IP overview: how your friends connect, as a chart in the Canvas tab. Left:
 -- all friend locations by network (clearnet, Tor, I2P). Right: the friends
--- connected right now by IPv4, IPv6, Tor and I2P, split into incoming (they
--- connected to you) and outgoing (you connected to them).
+-- connected right now by IPv4 and IPv6 (each TCP or UDP), Tor and I2P, split
+-- into incoming (they connected to you) and outgoing (you connected to them).
+-- With UDP both sides connect at the same time, so there the direction only
+-- says which side RetroShare picked as the server.
 --
 -- Click Run.   Access: read-only (works in the sandbox).
 
@@ -42,15 +44,21 @@ local function transport(details)
         local kind = network(details)
         return kind == "Tor/I2P, unknown" and "other" or kind
     end
-    local kind = ipType(details.connectAddr)
-    return kind == "ipv4" and "IPv4" or kind == "ipv6" and "IPv6" or "other"
+    local version = ({ ipv4 = "IPv4", ipv6 = "IPv6" })[ipType(details.connectAddr)]
+    -- RS_PEER_CONNECTSTATE_CONNECTED_TCP and _UDP
+    local protocol = ({ [4] = "TCP", [5] = "UDP" })[details.connectState]
+    return version and protocol and version .. " " .. protocol or "other"
 end
+
+-- Rows of the right chart; those in OPTIONAL only show up when they are used
+local ROWS = { "IPv4 TCP", "IPv4 UDP", "IPv6 TCP", "IPv6 UDP", "Tor", "I2P", "other" }
+local OPTIONAL = { ["IPv6 UDP"] = true, other = true }
 
 -- Collect
 local friends = peers.getFriendList() or {}
 local byNetwork, rows, connections, list = {}, {}, 0, {}
 local friendsWithIpv6 = 0
-for _, row in ipairs({ "IPv4", "IPv6", "Tor", "I2P", "other" }) do rows[row] = { incoming = 0, outgoing = 0 } end
+for _, row in ipairs(ROWS) do rows[row] = { incoming = 0, outgoing = 0 } end
 for _, id in ipairs(friends) do
     local details = peers.getPeerDetails(id)
     if details then
@@ -66,7 +74,7 @@ for _, id in ipairs(friends) do
             connections = connections + 1
             local name = details.name or id
             if (details.location or "") ~= "" then name = name .. " (" .. details.location .. ")" end
-            list[#list + 1] = string.format("%-5s %-8s %s", via, direction, name)
+            list[#list + 1] = string.format("%-8s %-8s %s", via, direction, name)
         end
     end
 end
@@ -81,7 +89,7 @@ local function niceMax(value)
     return 10 * power
 end
 
-local W, H = 700, 340
+local W, H = 700, 370
 canvas.size(W, H)
 canvas.clear("#ffffff")
 canvas.text(W / 2, 24, "How your friends connect", INK, 18, "center")
@@ -129,18 +137,20 @@ else
 end
 
 -- Right: connected now, a bar per transport, incoming and outgoing stacked
-local X, Y, BW = 420, 110, 240 -- left edge of the bars, first row, plot width
+local X, Y, BW = 460, 110, 205 -- left edge of the bars, first row, plot width
 canvas.text(X + BW / 2 - 20, 62, string.format("Connected now: %d", connections), INK, 13, "center")
 canvas.rect(X - 10, 80, 12, 12, INCOMING)
 canvas.text(X + 8, 86, "incoming", INK, 12)
 canvas.rect(X + 90, 80, 12, 12, OUTGOING)
 canvas.text(X + 108, 86, "outgoing", INK, 12)
-local shownRows = { "IPv4", "IPv6", "Tor", "I2P" }
-if rows.other.incoming + rows.other.outgoing > 0 then shownRows[#shownRows + 1] = "other" end
+local shownRows = {}
+for _, row in ipairs(ROWS) do
+    if not OPTIONAL[row] or rows[row].incoming + rows[row].outgoing > 0 then shownRows[#shownRows + 1] = row end
+end
 local largest = 0
 for _, row in ipairs(shownRows) do largest = math.max(largest, rows[row].incoming + rows[row].outgoing) end
 local max = math.max(niceMax(largest), 5)
-local ROW, BAR = 36, 22
+local ROW, BAR = 32, 20
 local bottom = Y + #shownRows * ROW - (ROW - BAR) / 2
 for i = 0, 5 do
     local gx = X + BW * i / 5
