@@ -716,7 +716,16 @@ void Lua4RSWidget::applyTriggerTag(int line)
     for(const LuaTriggerTag& tag : luaTriggerTags(ui->pte_luacode->toPlainText()))
     {
         if(tag.line != line || tag.error != LuaTriggerTag::Error::None) continue;
-        // Only adds: other triggers stay, except that a script has one repeat timer.
+        // One click, one trigger. With automation on, the others stay (only the
+        // repeat timer is replaced). With automation off none is active: those
+        // still set from earlier must not come back with this one.
+        const bool wasAutomatic = ui->cbx_enable->isChecked();
+        if(!wasAutomatic)
+        {
+            for(QCheckBox* box : { ui->cb_every, ui->cb_once }) box->setChecked(false);
+            for(QListWidgetItem* item : { _startupItem, _shutdownItem }) item->setCheckState(Qt::Unchecked);
+            for(const auto& item : _eventItems) item.second->setCheckState(Qt::Unchecked);
+        }
         ui->cbx_enable->setChecked(true);
         if(tag.every)
         {
@@ -725,7 +734,10 @@ void Lua4RSWidget::applyTriggerTag(int line)
             ui->dd_everyunits->setCurrentIndex(int(tag.unit));
         }
         else _eventItems.at(tag.eventId)->setCheckState(Qt::Checked);
-        ui->editorTabs->setCurrentWidget(ui->automationTab);
+        // Stay in the code: the icon shows the result, and there may be more lines to click.
+        ui->runStatus->setText(wasAutomatic
+            ? tr("Trigger set up in the Automation tab. Save to apply.")
+            : tr("Automatic runs switched on with only this trigger. Save to apply."));
         return;
     }
 }
