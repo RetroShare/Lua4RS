@@ -2,6 +2,7 @@
 -- chat with "!download NAME HASH SIZE".
 --
 -- Trigger: the event "A chat message arrives" (Automation tab), then Save.
+-- @trigger event chat_message
 -- Access: sends chat messages and starts downloads, so approve it as "Write" first.
 
 -- Settings

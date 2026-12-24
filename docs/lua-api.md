@@ -224,6 +224,24 @@ names the script. Users switch these off on RetroShare's settings page
 *Notify* ("Notifications from scripts"); a second switch there shows a
 toaster when an automatic run fails after one that worked.
 
+### Suggested triggers
+
+A script can suggest its triggers in its header, the `--` comment lines
+it starts with:
+
+```lua
+-- Sends the news of the day.
+--
+-- @trigger every 15 minutes
+-- @trigger event mail_received
+```
+
+`every` takes a number and `seconds`, `minutes`, `hours`, `days` or
+`weeks` (at least 10 seconds, one such line per script), `event` a name
+from the list below. The editor shows an icon next to each line: set up,
+not set up (click to add it to the *Automation* tab and switch automatic
+runs on, then save) or not valid. The lines set nothing by themselves.
+
 ### chat_message
 
 A chat message was received (lobby, private or distant chat). Messages you send arrive here too, with incoming = false; one sent to an offline friend arrives twice (when written and when delivered).

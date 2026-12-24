@@ -2,6 +2,7 @@
 -- separate group, and move them back out once they connect again.
 --
 -- Click Run now and then, or let a timer run it (e.g. once a day).
+-- @trigger every 1 day
 -- Access: changes friend groups, so approve it as "Write" first.
 -- With many friends, a run may make the GUI lag briefly.
 

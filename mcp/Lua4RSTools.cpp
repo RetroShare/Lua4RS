@@ -75,12 +75,11 @@ QJsonObject accessInfo(const LuaTrustStore::Status& status)
 
 QJsonObject triggerInfo(LuaContainer* c)
 {
-    static const char* units[] = { "seconds", "minutes", "hours", "days", "weeks" };
     const LuaTriggers& tr = c->triggers();
     QJsonObject t{ { "enabled", c->getEnabled() } };
     if(tr.every)
         t.insert("every", QJsonObject{ { "amount", int(tr.everyAmount) },
-                                       { "unit", tr.everyUnit < 5 ? units[tr.everyUnit] : "seconds" } });
+                                       { "unit", tr.everyUnit < 5 ? LuaTriggers::kUnitNames[tr.everyUnit] : "seconds" } });
     if(tr.once) t.insert("once", tr.onceAt.toString(Qt::ISODate));
     t.insert("startup", tr.startup);
     t.insert("shutdown", tr.shutdown);
@@ -363,7 +362,8 @@ void addScriptWriteTools(McpProtocol& p, LuaCore* core)
     write.title = "Write script";
     write.destructive = true; // replaces existing code, removes its approval
     write.description = "Create a script or replace its whole code. New scripts start with automation off "
-                        "(see set_triggers). Changing a script removes its approval: it then runs as "
+                        "(see set_triggers); suggest triggers to the user with header lines like "
+                        "'-- @trigger every 15 minutes' or '-- @trigger event mail_received'. Changing a script removes its approval: it then runs as "
                         "sandbox-readonly until the user approves it again.";
     write.readOnly = false;
     write.inputSchema = schema(QJsonObject{
@@ -610,9 +610,6 @@ void addRunTools(McpProtocol& p, LuaCore* core)
     p.addTool(logs);
 }
 
-const char* kUnits[] = { "seconds", "minutes", "hours", "days", "weeks" };
-const quint64 kMinIntervalSeconds = 10;
-
 void addTriggerTools(McpProtocol& p, LuaCore* core)
 {
     McpTool events;
@@ -644,7 +641,7 @@ void addTriggerTools(McpProtocol& p, LuaCore* core)
                       "anything not given is switched off. enabled=false keeps the triggers but stops automatic runs.";
     set.readOnly = false;
     QJsonArray unitNames;
-    for(const char* unit : kUnits) unitNames.append(unit);
+    for(const char* unit : LuaTriggers::kUnitNames) unitNames.append(unit);
     QJsonArray eventNames;
     for(const LuaEventInfo& e : luaEventCatalog()) eventNames.append(e.name);
     set.inputSchema = schema(QJsonObject{
@@ -674,12 +671,12 @@ void addTriggerTools(McpProtocol& p, LuaCore* core)
         {
             const QJsonObject every = args.value("every").toObject();
             everyAmount = every.value("amount").toInt(0);
-            for(int i = 0; i < 5; ++i) if(every.value("unit").toString() == kUnits[i]) everyUnit = i;
+            for(int i = 0; i < 5; ++i) if(every.value("unit").toString() == LuaTriggers::kUnitNames[i]) everyUnit = i;
             if(everyAmount < 1 || everyUnit < 0)
                 return McpResult::fail("every needs amount >= 1 and unit one of seconds, minutes, hours, days, weeks.");
             const quint64 seconds = LuaTriggers::intervalSeconds(uint(everyAmount), uint(everyUnit));
             if(!seconds) return McpResult::fail("Repeat interval too long.");
-            if(seconds < kMinIntervalSeconds) return McpResult::fail("Repeat at most every 10 seconds.");
+            if(seconds < LuaTriggers::kMinAgentSeconds) return McpResult::fail("Repeat at most every 10 seconds.");
         }
         QDateTime once;
         if(args.contains("once") && !args.value("once").isNull())

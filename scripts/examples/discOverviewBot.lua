@@ -2,6 +2,7 @@
 -- versions your friends report.
 --
 -- Trigger: the event "A chat message arrives" (Automation tab), then Save.
+-- @trigger event chat_message
 -- Access: sends chat messages, so approve it as "Write" first.
 -- Current RetroShare shares release versions, not enough data for Git commit counts.
 

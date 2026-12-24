@@ -8,6 +8,7 @@
 --
 -- Needs regular runs, e.g. a timer every hour (Automation tab). Until the next
 -- run, a new friend has each service's default permissions.
+-- @trigger every 1 hour
 -- Access: changes service permissions, so approve it as "Write" first.
 -- Starts with DRY_RUN = true: it only prints what it would change.
 

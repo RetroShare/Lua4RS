@@ -9,6 +9,7 @@
 -- 25 friends with the most traffic of each day are kept.
 --
 -- Needs regular runs, e.g. a timer every 15 minutes (Automation tab).
+-- @trigger every 15 minutes
 -- Access: read-only (works in the sandbox).
 
 -- Settings

@@ -24,6 +24,9 @@ only show what they would do until then.
 Each script says at the top how to run it. Where it needs an event (a chat
 message, a mail), it names that trigger; otherwise it suggests a timer or
 clicking Run. Do not add more triggers than that: each one is another run.
+`-- @trigger` lines say the same in a fixed format: click the icon next to the
+line number to set that trigger up, then save (see
+[Suggested triggers](../docs/lua-api.md#suggested-triggers)).
 
 Function and event reference: [docs/lua-api.md](../docs/lua-api.md).
 

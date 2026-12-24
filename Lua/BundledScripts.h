@@ -57,7 +57,7 @@ inline bool read(const QString& name, QByteArray& code)
     return true;
 }
 
-// The leading comment block (up to the first empty "--" line), for tooltips.
+// The leading comment block (up to the first empty "--" line, without @tags), for tooltips.
 inline QString summary(const QByteArray& code)
 {
     QStringList lines;
@@ -67,6 +67,7 @@ inline QString summary(const QByteArray& code)
         if(!line.startsWith("--")) break;
         const QString text = line.mid(2).trimmed();
         if(text.isEmpty()) break;
+        if(text.startsWith('@')) continue;
         lines << text;
     }
     return lines.join(' ');

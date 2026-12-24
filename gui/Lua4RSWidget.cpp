@@ -9,6 +9,7 @@
 #include "Lua/LuaList.h"
 #include "Lua/BundledScripts.h"
 #include "Lua/LuaEventCatalog.h"
+#include "Lua/LuaTriggerTags.h"
 
 #include <QListWidget>
 #include "interface/L4RInterface.h"
@@ -176,6 +177,7 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
     connect(ui->le_scriptname, &QLineEdit::textChanged, this, &Lua4RSWidget::markDirty);
     connect(ui->le_scriptdesc, &QLineEdit::textChanged, this, &Lua4RSWidget::markDirty);
     connect(ui->pte_luacode, &QPlainTextEdit::textChanged, this, &Lua4RSWidget::markDirty);
+    connect(ui->pte_luacode, &Lua4RSTextEdit::lineMarkClicked, this, &Lua4RSWidget::applyTriggerTag);
     // One checkable entry per event of the catalog (same list the MCP agent
     // sees). A list, not checkboxes: it fits any width and scrolls.
     {
@@ -461,6 +463,7 @@ void Lua4RSWidget::loadScript(LuaContainer* container)
     showDrawing();
     updateAccessStatus();
     updateEditorState();
+    updateTriggerMarks();
     selectActiveScript();
 }
 
@@ -620,6 +623,80 @@ void Lua4RSWidget::markDirty()
     _dirty = true;
     ui->runStatus->setText(tr("Unsaved changes — Run uses the editor; automatic runs use the saved script."));
     updateEditorState();
+    updateTriggerMarks();
+}
+
+void Lua4RSWidget::updateTriggerMarks()
+{
+    QMap<int, Lua4RSTextEdit::LineMark> marks;
+    using State = Lua4RSTextEdit::LineMark::State;
+    const bool automatic = ui->cbx_enable->isChecked();
+    const QString click = "\n" + tr("Click to set it up in the Automation tab. It takes effect when you save.");
+    if(_activeContainer)
+        for(const LuaTriggerTag& tag : luaTriggerTags(ui->pte_luacode->toPlainText()))
+        {
+            Lua4RSTextEdit::LineMark mark{ State::Invalid, QString() };
+            switch(tag.error)
+            {
+            case LuaTriggerTag::Error::Syntax:
+                mark.tip = tr("Not understood. Write for example:") +
+                           "\n-- @trigger every 15 minutes\n-- @trigger event chat_message";
+                break;
+            case LuaTriggerTag::Error::Interval:
+                mark.tip = tr("Suggested intervals must be at least 10 seconds and not extremely long.");
+                break;
+            case LuaTriggerTag::Error::SecondTimer:
+                mark.tip = tr("A script has only one repeat timer; the first line counts.");
+                break;
+            case LuaTriggerTag::Error::UnknownEvent:
+                mark.tip = tr("Unknown event. The names are in the tooltips of the events in the Automation tab.");
+                break;
+            case LuaTriggerTag::Error::None:
+            {
+                bool set = false;
+                QString what;
+                if(tag.every)
+                {
+                    set = ui->cb_every->isChecked() &&
+                          LuaTriggers::intervalSeconds(uint(ui->spb_everycount->value()), uint(ui->dd_everyunits->currentIndex())) ==
+                          LuaTriggers::intervalSeconds(tag.amount, tag.unit); // 60 minutes = 1 hour
+                    what = tr("Repeat: %1 %2").arg(tag.amount).arg(ui->dd_everyunits->itemText(int(tag.unit)));
+                }
+                else
+                {
+                    const QListWidgetItem* item = _eventItems.at(tag.eventId);
+                    set = item->checkState() == Qt::Checked;
+                    what = tr("Event: %1").arg(item->text());
+                }
+                mark.state = set && automatic ? State::Active : State::Available;
+                mark.tip = tr("The script suggests this trigger.") + "\n" + what +
+                           (set && automatic ? "\n" + tr("It is set up.") : click);
+                break;
+            }
+            }
+            marks.insert(tag.line, mark);
+        }
+    ui->pte_luacode->setLineMarks(marks);
+}
+
+void Lua4RSWidget::applyTriggerTag(int line)
+{
+    if(!_activeContainer || _running) return;
+    for(const LuaTriggerTag& tag : luaTriggerTags(ui->pte_luacode->toPlainText()))
+    {
+        if(tag.line != line || tag.error != LuaTriggerTag::Error::None) continue;
+        // Only adds: other triggers stay, except that a script has one repeat timer.
+        ui->cbx_enable->setChecked(true);
+        if(tag.every)
+        {
+            ui->cb_every->setChecked(true);
+            ui->spb_everycount->setValue(int(tag.amount));
+            ui->dd_everyunits->setCurrentIndex(int(tag.unit));
+        }
+        else _eventItems.at(tag.eventId)->setCheckState(Qt::Checked);
+        ui->editorTabs->setCurrentWidget(ui->automationTab);
+        return;
+    }
 }
 
 bool Lua4RSWidget::maybeSave()

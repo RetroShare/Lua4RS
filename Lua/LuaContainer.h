@@ -30,6 +30,10 @@ struct LuaTriggers
     // after the due time); later it is skipped.
     static constexpr int kOnceLateSeconds = 15 * 60;
 
+    static constexpr const char* kUnitNames[5] = { "seconds", "minutes", "hours", "days", "weeks" }; // everyUnit
+    static constexpr uint kMaxAmount = 100000;   // everyAmount in the editor
+    static constexpr uint kMinAgentSeconds = 10; // shortest interval an agent can set or suggest
+
     // seconds of the repeat interval; 0 if invalid (unit or overflow)
     static quint64 intervalSeconds(uint amount, uint unit);
 };

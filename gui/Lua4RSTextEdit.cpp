@@ -2,6 +2,10 @@
 
 #include <QVariant>
 #include <QEvent>
+#include <QHelpEvent>
+#include <QMouseEvent>
+#include <QStyle>
+#include <QToolTip>
 #include <QFontDatabase>
 #include <QPainter>
 #include <QPaintEvent>
@@ -16,6 +20,7 @@ Lua4RSTextEdit::Lua4RSTextEdit(QWidget *parent) :
     _lineNumberArea = new QWidget(this);
     _lineNumberArea->setObjectName("lineNumberArea");
     _lineNumberArea->installEventFilter(this);
+    _lineNumberArea->setMouseTracking(true); // hand cursor on marks
     connect(this, &QPlainTextEdit::blockCountChanged, this, [this]() {
         updateLineNumberArea();
     });
@@ -31,7 +36,8 @@ void Lua4RSTextEdit::updateLineNumberArea()
 {
     if(!_lineNumberArea) return;
     const int digits = QString::number(blockCount()).size();
-    const int width = 12 + digits * fontMetrics().horizontalAdvance(QLatin1Char('9'));
+    const int width = 12 + digits * fontMetrics().horizontalAdvance(QLatin1Char('9'))
+                    + (_marks.isEmpty() ? 0 : fontMetrics().height());
     setViewportMargins(width, 0, 0, 0);
     _lineNumberArea->setGeometry(contentsRect().left(), viewport()->geometry().top(),
                                  width, viewport()->height());
@@ -51,7 +57,77 @@ bool Lua4RSTextEdit::eventFilter(QObject* watched, QEvent* event)
         paintLineNumbers(static_cast<QPaintEvent*>(event));
         return true;
     }
+    if(watched == _lineNumberArea && event->type() == QEvent::MouseMove)
+    {
+        const int line = markedLineAt(static_cast<QMouseEvent*>(event)->pos().y());
+        const bool clickable = line >= 0 && _marks.value(line).state == LineMark::State::Available;
+        _lineNumberArea->setCursor(clickable ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    }
+    if(watched == _lineNumberArea && event->type() == QEvent::MouseButtonRelease)
+    {
+        const auto mouse = static_cast<QMouseEvent*>(event);
+        const int line = markedLineAt(mouse->pos().y());
+        if(mouse->button() == Qt::LeftButton && line >= 0 && _marks.value(line).state == LineMark::State::Available
+           && _lineNumberArea->rect().contains(mouse->pos()))
+            emit lineMarkClicked(line);
+        return true;
+    }
+    if(watched == _lineNumberArea && event->type() == QEvent::ToolTip)
+    {
+        const auto help = static_cast<QHelpEvent*>(event);
+        const int line = markedLineAt(help->pos().y());
+        if(line >= 0) QToolTip::showText(help->globalPos(), _marks.value(line).tip, _lineNumberArea);
+        else QToolTip::hideText();
+        return true;
+    }
     return QPlainTextEdit::eventFilter(watched, event);
+}
+
+void Lua4RSTextEdit::setLineMarks(const QMap<int, LineMark>& marks)
+{
+    _marks = marks;
+    updateLineNumberArea();
+}
+
+int Lua4RSTextEdit::markedLineAt(int y) const
+{
+    if(_marks.isEmpty()) return -1;
+    for(QTextBlock block = firstVisibleBlock(); block.isValid(); block = block.next())
+    {
+        const QRectF rect = blockBoundingGeometry(block).translated(contentOffset());
+        if(rect.top() > y) break;
+        if(y < rect.bottom()) return _marks.contains(block.blockNumber()) ? block.blockNumber() : -1;
+    }
+    return -1;
+}
+
+void Lua4RSTextEdit::paintLineMark(QPainter& painter, const QRectF& rect, LineMark::State state)
+{
+    if(state == LineMark::State::Invalid)
+    {
+        style()->standardIcon(QStyle::SP_MessageBoxWarning).paint(&painter, rect.toAlignedRect());
+        return;
+    }
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    const QPointF c = rect.center();
+    const qreal r = rect.width() * 0.42;
+    const bool active = state == LineMark::State::Active;
+    const QColor color = active ? QColor("#218b46") : viewport()->palette().color(QPalette::Text);
+    painter.setPen(QPen(color, qMax(1.0, r / 5)));
+    painter.setBrush(active ? QBrush(color) : QBrush(Qt::NoBrush));
+    painter.drawEllipse(c, r, r);
+    if(active) // check mark
+    {
+        painter.setPen(QPen(Qt::white, qMax(1.2, r / 3.5)));
+        painter.drawPolyline(QPolygonF({ c + QPointF(-r * 0.5, 0), c + QPointF(-r * 0.1, r * 0.4), c + QPointF(r * 0.5, -r * 0.4) }));
+    }
+    else // plus
+    {
+        painter.drawLine(c - QPointF(r * 0.5, 0), c + QPointF(r * 0.5, 0));
+        painter.drawLine(c - QPointF(0, r * 0.5), c + QPointF(0, r * 0.5));
+    }
+    painter.restore();
 }
 
 void Lua4RSTextEdit::paintLineNumbers(QPaintEvent* event)
@@ -69,9 +145,17 @@ void Lua4RSTextEdit::paintLineNumbers(QPaintEvent* event)
         const qreal top = blockBoundingGeometry(block).translated(contentOffset()).top();
         if(top > event->rect().bottom()) break;
         if(block.isVisible() && top + blockBoundingRect(block).height() >= event->rect().top())
+        {
             painter.drawText(0, qRound(top), _lineNumberArea->width() - 6,
                              fontMetrics().height(), Qt::AlignRight,
                              QString::number(block.blockNumber() + 1));
+            const auto mark = _marks.constFind(block.blockNumber());
+            if(mark != _marks.constEnd())
+            {
+                const qreal size = fontMetrics().height() - 2;
+                paintLineMark(painter, QRectF(2, qRound(top) + 1, size, size), mark->state);
+            }
+        }
         block = block.next();
     }
 }

@@ -5,6 +5,8 @@
 -- Trigger: the event "A mail arrives" (Automation tab): applies received lists.
 -- Also needs regular runs, e.g. a timer every hour: sends the list when it
 -- changed, and at least once a day.
+-- @trigger event mail_received
+-- @trigger every 1 hour
 -- Needs sandbox-write: reads mail and invites (sensitive), adds friends (write).
 --
 -- Delivery is left to RetroShare: a mail waits in the outbox until the

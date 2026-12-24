@@ -55,6 +55,7 @@ void allScripts()
 void summary()
 {
     CHECK(BundledScripts::summary("-- A: b\n-- c.\n--\n-- later\n") == "A: b c.");
+    CHECK(BundledScripts::summary("-- A: b\n-- @trigger every 1 day\n-- c.\n") == "A: b c.");
     CHECK(BundledScripts::summary("local x = 1\n") == "");
 }
 

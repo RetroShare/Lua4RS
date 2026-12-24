@@ -3,6 +3,7 @@
 --
 -- Rules use local time: start inclusive, finish exclusive.
 -- Needs regular runs, e.g. a timer every minute (Automation tab).
+-- @trigger every 1 minute
 -- Configure the plugin JSON API connection; rsServiceControl development endpoints
 -- must be enabled in RetroShare. No C++ binding or plugin rebuild is required.
 -- This blocks peer access, not the service's internal processing.

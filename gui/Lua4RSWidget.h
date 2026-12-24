@@ -56,6 +56,9 @@ private:
     void onScriptRemovedExternally(const QString& name);
     void onScriptChangedExternally(const QString& name);
     void updateTimerLastRun();
+    // Icons next to the "-- @trigger" lines: compares them with the Automation tab.
+    void updateTriggerMarks();
+    void applyTriggerTag(int line);
     // Shows the drawing of the active script in the Canvas tab.
     void showDrawing();
     // Countdown of runs planned with rs.runLater in the Auto column.

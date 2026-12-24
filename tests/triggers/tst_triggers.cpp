@@ -11,6 +11,7 @@
 #include "LuaContainer.h"
 #include "LuaList.h"
 #include "LuaEvent.h"
+#include "LuaTriggerTags.h"
 
 namespace {
 int failures = 0;
@@ -404,6 +405,56 @@ int main()
         again.setFilePath(dir.path().toStdString() + "/");
         CHECK(again.loadAll());
         CHECK(again.itemByName(QString("qt6.lua"), c) && c->getDesc() == desc);
+    }
+
+    // "-- @trigger" lines in the script header
+    {
+        using Error = LuaTriggerTag::Error;
+        const auto tags = luaTriggerTags(
+            "-- Title. @trigger every 1 day\n--\n-- @trigger every 15 minutes\n--@trigger  event  mail_received\r\n"
+            "-- @trigger every 1 hour\n-- @trigger event nope\n-- @trigger\n-- @trigger every 5 fortnights\n"
+            "-- @triggers every 1 day\n-- @setting x\nlocal x = 1\n-- @trigger event mail_sent\n");
+        CHECK(tags.size() == 6);
+        if(tags.size() == 6)
+        {
+            CHECK(tags[0].line == 2 && tags[0].error == Error::None && tags[0].every && tags[0].amount == 15 && tags[0].unit == 1);
+            CHECK(tags[1].line == 3 && tags[1].error == Error::None && !tags[1].every && tags[1].eventId == L4R_MAIL_RECEIVED);
+            CHECK(tags[2].error == Error::SecondTimer);
+            CHECK(tags[3].error == Error::UnknownEvent);
+            CHECK(tags[4].line == 6 && tags[4].error == Error::Syntax);
+            CHECK(tags[5].error == Error::Syntax);
+        }
+        auto error = [](const char* args) {
+            const auto t = luaTriggerTags(QString("-- @trigger ") + args);
+            return t.size() == 1 ? t[0].error : Error::Syntax;
+        };
+        CHECK(error("every 10 seconds") == Error::None);
+        CHECK(error("every 9 seconds") == Error::Interval);
+        CHECK(error("every 0 hours") == Error::Interval);
+        CHECK(error("every 100001 seconds") == Error::Interval);
+        CHECK(error("every 99999 weeks") == Error::Interval);
+        CHECK(luaTriggerTags("").isEmpty());
+        CHECK(luaTriggerTags("\n-- @trigger every 1 day").isEmpty());
+        CHECK(luaTriggerTags("--[[\n-- @trigger every 1 day\n]]").isEmpty());
+    }
+    // The bundled scripts suggest only valid triggers.
+    {
+        int found = 0;
+        QDir scripts(QString(SRCDIR) + "/../../scripts");
+        for(const QString& folder : scripts.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+        {
+            QDir group(scripts.filePath(folder));
+            for(const QString& name : group.entryList({ "*.lua" }, QDir::Files))
+            {
+                QFile file(group.filePath(name));
+                CHECK(file.open(QIODevice::ReadOnly));
+                const QByteArray code = file.readAll();
+                const auto tags = luaTriggerTags(QString::fromUtf8(code.constData(), code.size()));
+                CHECK(tags.size() == code.count("@trigger")); // none outside the header
+                for(const auto& tag : tags) { ++found; CHECK(tag.error == LuaTriggerTag::Error::None); }
+            }
+        }
+        CHECK(found > 0);
     }
 
     std::printf("%d checks, %d failed\n", checks, failures);

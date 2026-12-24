@@ -5,6 +5,7 @@
 -- started. This script remembers the last version of each location in its
 -- store, so the chart fills up over time.
 -- Click Run, or let it run regularly, e.g. a timer every hour (Automation tab).
+-- @trigger every 1 hour
 -- Access: read-only (works in the sandbox).
 
 -- Settings

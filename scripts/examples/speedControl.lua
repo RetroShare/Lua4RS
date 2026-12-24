@@ -2,6 +2,7 @@
 -- at night.
 --
 -- Needs regular runs, e.g. a timer every 10 minutes (Automation tab).
+-- @trigger every 10 minutes
 -- Access: changes RetroShare settings, so approve it as "Write" first.
 --         Without approval it only prints what it would do.
 

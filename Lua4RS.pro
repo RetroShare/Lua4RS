@@ -59,6 +59,7 @@ HEADERS +=  \
     Lua/LuaToRSIds.h \
     Lua/LuaList.h \
     Lua/LuaContainer.h \
+    Lua/LuaTriggerTags.h \
     Lua/LuaEvent.h \
     Lua/LuaEventCatalog.h \
     service/p3Lua4RS.h \

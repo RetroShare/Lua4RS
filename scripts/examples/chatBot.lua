@@ -1,6 +1,7 @@
 -- Chat bot: answers chat messages that match simple rules, e.g. "ping" -> "pong".
 --
 -- Trigger: the event "A chat message arrives" (Automation tab), then Save.
+-- @trigger event chat_message
 -- Access: sends chat messages, so approve it as "Write" first.
 -- Chat messages are written by other people: the bot only compares them with
 -- the rules below, it never runs them. It ignores messages you write yourself,

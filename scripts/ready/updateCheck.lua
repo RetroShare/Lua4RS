@@ -1,6 +1,7 @@
 -- updateCheck: asks GitHub whether there is a newer RetroShare or plugin.
 --
 -- Click Run now and then, or let a timer run it (e.g. once a day).
+-- @trigger every 1 day
 -- Access: fetches data from the web, so approve it as "Write" first.
 -- GitHub sees your IP address (Tor nodes ask through Tor).
 --
