@@ -1208,87 +1208,87 @@ Zugriff: Schreiben (neues Skript).</translation>
         <translation>Eine Chatnachricht kommt an</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="44"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="45"/>
         <source>Something happens in a chat lobby</source>
         <translation>In einer Chat-Lobby passiert etwas</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="50"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="51"/>
         <source>A mail arrives</source>
         <translation>Eine Mail kommt an</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="53"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="54"/>
         <source>A mail was sent</source>
         <translation>Eine Mail wurde gesendet</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="54"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="55"/>
         <source>A mail was deleted</source>
         <translation>Eine Mail wurde gelöscht</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="55"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="56"/>
         <source>A friend comes online</source>
         <translation>Ein Freund kommt online</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="57"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="58"/>
         <source>A friend goes offline</source>
         <translation>Ein Freund geht offline</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="59"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="60"/>
         <source>A friend becomes away, busy or inactive</source>
         <translation>Ein Freund ist abwesend, beschäftigt oder inaktiv</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="62"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="63"/>
         <source>A friend changes their status message</source>
         <translation>Ein Freund ändert seine Statusnachricht</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="66"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="67"/>
         <source>A friend is added or removed</source>
         <translation>Ein Freund wird hinzugefügt oder entfernt</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="69"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="70"/>
         <source>Discovery learns something new</source>
         <translation>Discovery erfährt etwas Neues</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="71"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="72"/>
         <source>A download finishes</source>
         <translation>Ein Download ist fertig</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="73"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="74"/>
         <source>A file search result arrives</source>
         <translation>Ein Suchergebnis kommt an</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="77"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="78"/>
         <source>A shared folder list changes (often)</source>
         <translation>Eine Liste geteilter Ordner ändert sich (häufig)</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="80"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="81"/>
         <source>Shared files are hashed</source>
         <translation>Geteilte Dateien werden gehasht</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="84"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="85"/>
         <source>A connection attempt fails</source>
         <translation>Ein Verbindungsversuch scheitert</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="95"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="96"/>
         <source>Your IP address changes</source>
         <translation>Ihre IP-Adresse ändert sich</translation>
     </message>
     <message>
-        <location filename="../Lua/LuaEventCatalog.h" line="99"/>
+        <location filename="../Lua/LuaEventCatalog.h" line="100"/>
         <source>A disk is (nearly) full</source>
         <translation>Ein Laufwerk ist (fast) voll</translation>
     </message>

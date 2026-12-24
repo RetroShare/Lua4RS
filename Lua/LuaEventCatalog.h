@@ -31,7 +31,8 @@ inline const std::vector<LuaEventInfo>& luaEventCatalog()
         { "chat_message", L4R_LOBBY_MESSAGERECEIVED, LuaEventGroup::Chat, QT_TRANSLATE_NOOP("Lua4RSWidget", "A chat message arrives"),
           "A chat message was received (lobby, private or distant chat). Messages you send "
           "arrive here too, with incoming = false; one sent to an offline friend arrives twice "
-          "(when written and when delivered).",
+          "(when written and when delivered). When you open a distant chat, RetroShare itself adds "
+          "\"[Starting distant chat. ...]\", which looks like a message from the other side.",
           { { "chatid", "string: chat to answer with chat.sendChat(args.chatid, text)" },
             { "incoming", "boolean: true if someone else wrote it, false for your own message. "
                           "Bots check args.incoming == false (not 'not args.incoming') so test runs without the field still work" },

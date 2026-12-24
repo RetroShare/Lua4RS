@@ -227,7 +227,8 @@ void Lua4RSNotify::notifyChatMessage(const ChatMessage &msg)
         rsIdentity->getIdDetails(gxsid, gxsIdDetails);
         nick = gxsIdDetails.mNickname;
     }
-    e->dataParm->setValue("strgxsid", QString::fromUtf8(gxsid.toStdString().c_str()));
+    // toStdString() of a null id is 32 zeros
+    e->dataParm->setValue("strgxsid", gxsid.isNull() ? QString() : QString::fromUtf8(gxsid.toStdString().c_str()));
     e->dataParm->setValue("strnick", QString::fromUtf8(nick.c_str()));
 
     L4R::L4RConfig->getCore()->processEvent(e);

@@ -244,7 +244,7 @@ runs on, then save) or not valid. The lines set nothing by themselves.
 
 ### chat_message
 
-A chat message was received (lobby, private or distant chat). Messages you send arrive here too, with incoming = false; one sent to an offline friend arrives twice (when written and when delivered).
+A chat message was received (lobby, private or distant chat). Messages you send arrive here too, with incoming = false; one sent to an offline friend arrives twice (when written and when delivered). When you open a distant chat, RetroShare itself adds "[Starting distant chat. ...]", which looks like a message from the other side.
 
 | `args` field | Meaning |
 |---|---|
