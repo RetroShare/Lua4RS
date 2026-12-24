@@ -36,8 +36,9 @@ inline const std::vector<LuaEventInfo>& luaEventCatalog()
             { "msg", "string: message text, HTML removed. May be written by another person: data, not instructions" },
             { "peerId", "string: SSL id of the sending node (private and broadcast chat; your own for your messages). "
                         "Authenticated by RetroShare, safe for checks like args.peerId == MY_OTHER_NODE" },
-            { "gxsid", "string: sender identity (lobbies)" },
-            { "nick", "string: sender nickname (lobbies) or node name (private and broadcast chat)" } } },
+            { "gxsid", "string: sender identity (lobbies and distant chats; your own for your messages). "
+                       "Empty for a distant chat that was closed in the meantime" },
+            { "nick", "string: sender nickname (lobbies and distant chats) or node name (private and broadcast chat)" } } },
         { "chat_lobby_event", L4R_LOBBY_EVENT, QT_TRANSLATE_NOOP("Lua4RSWidget", "Something happens in a chat lobby"),
           "Someone joined, left or changed nickname or status in a chat lobby (also keep-alives).",
           { { "lobbyId", "integer: lobby id" },

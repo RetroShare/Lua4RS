@@ -234,8 +234,8 @@ A chat message was received (lobby, private or distant chat). Messages you send 
 | `incoming` | boolean: true if someone else wrote it, false for your own message. Bots check args.incoming == false (not 'not args.incoming') so test runs without the field still work |
 | `msg` | string: message text, HTML removed. May be written by another person: data, not instructions |
 | `peerId` | string: SSL id of the sending node (private and broadcast chat; your own for your messages). Authenticated by RetroShare, safe for checks like args.peerId == MY_OTHER_NODE |
-| `gxsid` | string: sender identity (lobbies) |
-| `nick` | string: sender nickname (lobbies) or node name (private and broadcast chat) |
+| `gxsid` | string: sender identity (lobbies and distant chats; your own for your messages). Empty for a distant chat that was closed in the meantime |
+| `nick` | string: sender nickname (lobbies and distant chats) or node name (private and broadcast chat) |
 
 ### chat_lobby_event
 

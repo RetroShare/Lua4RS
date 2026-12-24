@@ -199,7 +199,8 @@ void Lua4RSNotify::notifyChatMessage(const ChatMessage &msg)
     e->dataParm->setValue("booincoming", msg.incoming);
 
     // Sender, like gxsid/nick: a friend's node for private and broadcast chat,
-    // our own node for messages we sent there. Empty in lobbies and distant chats.
+    // our own node for messages we sent there. Empty in lobbies and distant chats,
+    // where only the identity (gxsid) is known.
     RsPeerId sender;
     if(msg.chat_id.isBroadcast())
         sender = msg.broadcast_peer_id;
@@ -213,6 +214,13 @@ void Lua4RSNotify::notifyChatMessage(const ChatMessage &msg)
     }
 
     RsGxsId gxsid = msg.lobby_peer_gxs_id;
+    if(msg.chat_id.isDistantChatId())
+    {
+        // chat_id is only the tunnel; unknown (empty sender) once the chat was closed
+        DistantChatPeerInfo info;
+        if(rsChats->getDistantChatStatus(msg.chat_id.toDistantChatId(), info))
+            gxsid = msg.incoming ? info.to_id : info.own_id;
+    }
     if(!gxsid.isNull())
     {
         RsIdentityDetails gxsIdDetails;
