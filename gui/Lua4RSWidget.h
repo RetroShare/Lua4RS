@@ -78,7 +78,9 @@ private:
     QLabel* _otherEvents = nullptr;          // event triggers without a checkbox
     QPushButton* _removeOtherEvents = nullptr;
     bool _dropOtherEvents = false;
-    QListWidget* _eventList = nullptr;             // events of the catalog, checkable
+    QListWidget* _eventList = nullptr;             // startup, shutdown and the events of the catalog, checkable
+    QListWidgetItem* _startupItem = nullptr;       // stored as their own triggers, not as event ids
+    QListWidgetItem* _shutdownItem = nullptr;
     std::map<unsigned, QListWidgetItem*> _eventItems; // event id -> entry
     CanvasWidget* _canvas = nullptr;
     std::map<QString, LuaDrawing> _drawings;       // script name -> last drawing

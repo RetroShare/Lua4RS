@@ -443,20 +443,6 @@ Your results appear in Output below.</string>
                    </layout>
                   </item>
                   <item>
-                   <widget class="QCheckBox" name="cb_startup">
-                    <property name="text">
-                     <string>When RetroShare starts</string>
-                    </property>
-                   </widget>
-                  </item>
-                  <item>
-                   <widget class="QCheckBox" name="cb_shutdown">
-                    <property name="text">
-                     <string>When RetroShare closes</string>
-                    </property>
-                   </widget>
-                  </item>
-                  <item>
                    <widget class="QLabel" name="eventLabel">
                     <property name="text">
                      <string>Or when an event occurs:</string>

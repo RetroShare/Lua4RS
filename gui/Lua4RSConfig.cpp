@@ -29,7 +29,7 @@ QString Lua4RSConfig::helpText() const
 {
     return tr("<h1>Lua4RS</h1>"
               "<p>Lua4RS runs Lua scripts inside RetroShare. Write and test them in the Lua4RS window.</p>"
-              "<p><b>Startup trigger</b>: scripts with the trigger <i>When RetroShare starts</i> run this many "
+              "<p><b>Startup trigger</b>: scripts with the trigger <i>RetroShare starts</i> run this many "
               "seconds after RetroShare has started. A change takes effect at the next start.</p>"
               "<p>Timers, events and the other triggers are set per script in the <b>Automation</b> tab. "
               "What a script may do is shown in the <b>Access</b> column and changed with <b>Approve…</b>. "

@@ -61,7 +61,7 @@
       <item>
        <widget class="QLabel" name="l_startupHint">
         <property name="text">
-         <string>For scripts with the trigger “When RetroShare starts” (Automation tab). Takes effect the next time RetroShare starts. Right after the start RetroShare may not know all identities yet, so sending mail can fail; scripts that send mail should try again on a timer.</string>
+         <string>For scripts with the trigger “RetroShare starts” (Automation tab). Takes effect the next time RetroShare starts. Right after the start RetroShare may not know all identities yet, so sending mail can fail; scripts that send mail should try again on a timer.</string>
         </property>
         <property name="wordWrap">
          <bool>true</bool>

@@ -127,11 +127,11 @@ def read_events():
     text = EVENTS.read_text(encoding="utf-8")
     events = []
     for entry in initializer(text, "static const std::vector<LuaEventInfo> events"):
-        # name, ID, label, description, { {field, meaning}, ... }
-        if len(entry) != 5:
+        # name, ID, group, label, description, { {field, meaning}, ... }
+        if len(entry) != 6:
             raise ValueError("Unexpected event entry: %r" % (entry,))
-        name, label, description = (entry[i][0][1] for i in (0, 2, 3))
-        args = [(field[0][0][1], field[1][0][1]) for field in entry[4]]
+        name, label, description = (entry[i][0][1] for i in (0, 3, 4))
+        args = [(field[0][0][1], field[1][0][1]) for field in entry[5]]
         events.append((name, label, description, args))
     if not events:
         raise ValueError("No events found in " + str(EVENTS))

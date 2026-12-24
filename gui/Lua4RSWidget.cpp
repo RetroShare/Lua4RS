@@ -178,17 +178,48 @@ Lua4RSWidget::Lua4RSWidget(QWidget* parent) :
     connect(ui->le_scriptdesc, &QLineEdit::textChanged, this, &Lua4RSWidget::markDirty);
     connect(ui->pte_luacode, &QPlainTextEdit::textChanged, this, &Lua4RSWidget::markDirty);
     connect(ui->pte_luacode, &Lua4RSTextEdit::lineMarkClicked, this, &Lua4RSWidget::applyTriggerTag);
-    // One checkable entry per event of the catalog (same list the MCP agent
-    // sees). A list, not checkboxes: it fits any width and scrolls.
+    // Startup, shutdown and one checkable entry per event of the catalog (same
+    // events the MCP agent sees), under headings. A list, not checkboxes: it
+    // fits any width and scrolls.
     {
         _eventList = new QListWidget(ui->automationTab);
         _eventList->setMinimumHeight(120);
-        _eventList->setUniformItemSizes(true);
-        for(const LuaEventInfo& event : luaEventCatalog())
-        {
-            auto item = new QListWidgetItem(tr(event.label), _eventList);
+        const auto addHeading = [this](const QString& text) {
+            auto item = new QListWidgetItem(text, _eventList);
+            item->setFlags(Qt::ItemIsEnabled); // no check box, not selectable
+            QFont font = _eventList->font();
+            font.setBold(true);
+            item->setFont(font);
+        };
+        const auto addEntry = [this](const QString& text) {
+            auto item = new QListWidgetItem(text, _eventList);
             item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
             item->setCheckState(Qt::Unchecked);
+            return item;
+        };
+        const auto groupTitle = [](LuaEventGroup group) {
+            switch(group)
+            {
+            case LuaEventGroup::Chat: return tr("Chat");
+            case LuaEventGroup::Mail: return tr("Mail");
+            case LuaEventGroup::Friends: return tr("Friends");
+            case LuaEventGroup::Files: return tr("Files");
+            case LuaEventGroup::System: return tr("Network and system");
+            }
+            return QString();
+        };
+        addHeading("RetroShare");
+        _startupItem = addEntry(tr("RetroShare starts"));
+        _startupItem->setToolTip(tr("Runs once, some seconds after RetroShare started (set in RetroShare's settings, page Lua4RS). "
+                                    "The script gets no args."));
+        _shutdownItem = addEntry(tr("RetroShare closes"));
+        _shutdownItem->setToolTip(tr("Runs once while RetroShare closes. The script gets no args, and rs.runLater has no effect."));
+        const LuaEventInfo* previous = nullptr;
+        for(const LuaEventInfo& event : luaEventCatalog())
+        {
+            if(!previous || previous->group != event.group) addHeading(groupTitle(event.group));
+            previous = &event;
+            QListWidgetItem* item = addEntry(tr(event.label));
             QString tip = QString::fromUtf8(event.description);
             if(!event.args.empty())
             {
@@ -451,8 +482,8 @@ void Lua4RSWidget::loadScript(LuaContainer* container)
     updateTimerLastRun();
     ui->cb_once->setChecked(triggers.once);
     ui->dte_runonce->setDateTime(triggers.once ? triggers.onceAt : QDateTime::currentDateTime().addSecs(3600));
-    ui->cb_startup->setChecked(triggers.startup);
-    ui->cb_shutdown->setChecked(triggers.shutdown);
+    _startupItem->setCheckState(triggers.startup ? Qt::Checked : Qt::Unchecked);
+    _shutdownItem->setCheckState(triggers.shutdown ? Qt::Checked : Qt::Unchecked);
     for(const auto& item : _eventItems)
         item.second->setCheckState(triggers.eventIds.contains(item.first) ? Qt::Checked : Qt::Unchecked);
     updateOtherEvents();
@@ -782,8 +813,8 @@ bool Lua4RSWidget::saveScript()
     if(triggers.every) { triggers.everyAmount = uint(ui->spb_everycount->value()); triggers.everyUnit = uint(ui->dd_everyunits->currentIndex()); }
     triggers.once = ui->cb_once->isChecked();
     if(triggers.once) triggers.onceAt = ui->dte_runonce->dateTime();
-    triggers.startup = ui->cb_startup->isChecked();
-    triggers.shutdown = ui->cb_shutdown->isChecked();
+    triggers.startup = _startupItem->checkState() == Qt::Checked;
+    triggers.shutdown = _shutdownItem->checkState() == Qt::Checked;
     // Event ids that are not in the catalog survive a save unless removed.
     if(!_dropOtherEvents)
         for(uint id : _activeContainer->triggers().eventIds)
