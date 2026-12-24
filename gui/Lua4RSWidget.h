@@ -13,8 +13,6 @@ class LuaContainer;
 class QTreeWidgetItem;
 class QLabel;
 class QPushButton;
-class QListWidget;
-class QListWidgetItem;
 class QNetworkAccessManager;
 class CanvasWidget;
 class QTimer;
@@ -43,7 +41,6 @@ private:
     bool maybeSave();
     void markDirty();
     void updateEditorState();
-    void updateOtherEvents();
     void filterScripts(const QString& query);
     void filterFunctions(const QString& query);
     void testApiConnection();
@@ -75,13 +72,6 @@ private:
     bool _draft = false;
     bool _draftUntrusted = false; // draft kept from a script the agent deleted
     bool _running = false;
-    QLabel* _otherEvents = nullptr;          // event triggers without a checkbox
-    QPushButton* _removeOtherEvents = nullptr;
-    bool _dropOtherEvents = false;
-    QListWidget* _eventList = nullptr;             // startup, shutdown and the events of the catalog, checkable
-    QListWidgetItem* _startupItem = nullptr;       // stored as their own triggers, not as event ids
-    QListWidgetItem* _shutdownItem = nullptr;
-    std::map<unsigned, QListWidgetItem*> _eventItems; // event id -> entry
     CanvasWidget* _canvas = nullptr;
     std::map<QString, LuaDrawing> _drawings;       // script name -> last drawing
     QTimer* _plannedTimer = nullptr;               // ticks while runs are planned

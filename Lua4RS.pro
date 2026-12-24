@@ -41,6 +41,7 @@ HEADERS +=  \
     Lua/LuaTrustStore.h \
     Lua/BundledScripts.h \
     gui/AccessText.h \
+    gui/AutomationTab.h \
     gui/CanvasWidget.h \
     gui/ApprovalDialog.h \
     gui/FunctionBrowser.h \
@@ -83,6 +84,7 @@ SOURCES +=  \
     Lua4RSPlugin.cpp \
     Lua4RSNotify.cpp \
     gui/AccessText.cpp \
+    gui/AutomationTab.cpp \
     gui/CanvasWidget.cpp \
     gui/ApprovalDialog.cpp \
     gui/LineDiff.cpp \
@@ -141,6 +143,7 @@ OTHER_FILES += \
 
 FORMS += \
     gui/Lua4RSWidget.ui \
+    gui/AutomationTab.ui \
     gui/Lua4RSConfig.ui
 
 TARGET = Lua4RS

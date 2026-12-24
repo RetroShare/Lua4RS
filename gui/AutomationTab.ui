@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>AutomationTab</class>
+ <widget class="QWidget" name="AutomationTab">
+  <layout class="QVBoxLayout" name="automationTabLayout">
+   <item>
+    <widget class="QLabel" name="automationHint">
+     <property name="text">
+      <string>Optional: run this script automatically. Save to apply these settings. Run always executes the editor directly.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="cbx_enable">
+     <property name="text">
+      <string>Enable automatic runs</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QVBoxLayout" name="automationSettingsLayout">
+     <item>
+      <layout class="QHBoxLayout" name="everyRow">
+       <item>
+        <widget class="QCheckBox" name="cb_every">
+         <property name="text">
+          <string>Repeat every</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QSpinBox" name="spb_everycount">
+         <property name="minimum">
+          <number>1</number>
+         </property>
+         <property name="maximum">
+          <number>100000</number>
+         </property>
+         <property name="value">
+          <number>5</number>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="dd_everyunits">
+         <property name="currentIndex">
+          <number>1</number>
+         </property>
+         <item>
+          <property name="text">
+           <string>seconds</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>minutes</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>hours</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>days</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>weeks</string>
+          </property>
+         </item>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="lbl_everylastrun">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="onceRow">
+       <item>
+        <widget class="QCheckBox" name="cb_once">
+         <property name="toolTip">
+          <string>Runs at this time, or up to 15 minutes later if Lua4RS is busy or RetroShare was restarted just then.</string>
+         </property>
+         <property name="text">
+          <string>Run once at</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QDateTimeEdit" name="dte_runonce">
+         <property name="displayFormat">
+          <string>yyyy-MM-dd HH:mm</string>
+         </property>
+         <property name="calendarPopup">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item>
+      <widget class="QLabel" name="eventLabel">
+       <property name="text">
+        <string>Or when an event occurs:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="constraintRow">
+       <item>
+        <widget class="QCheckBox" name="cbx_timeconstraint">
+         <property name="text">
+          <string>Only between</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QTimeEdit" name="tied_timefrom">
+         <property name="displayFormat">
+          <string>HH:mm</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="toLabel">
+         <property name="text">
+          <string>and</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QTimeEdit" name="tied_timeto">
+         <property name="displayFormat">
+          <string>HH:mm</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <spacer name="automationSpace">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+     <property name="sizeHint" stdset="0">
+      <size>
+       <width>20</width>
+       <height>20</height>
+      </size>
+     </property>
+    </spacer>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
