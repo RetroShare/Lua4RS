@@ -1,6 +1,7 @@
 #ifndef LUA4RS_CANVAS_WIDGET_H
 #define LUA4RS_CANVAS_WIDGET_H
 
+#include <QByteArray>
 #include <QImage>
 #include <QWidget>
 
@@ -16,6 +17,12 @@ void paintLuaDrawing(QPainter& painter, const LuaDrawing& drawing, const QRectF&
 // Renders a drawing on white, scaled so that its longer side is maxSide
 // pixels (at most twice its own size). Any thread.
 QImage renderLuaDrawing(const LuaDrawing& drawing, int maxSide);
+
+// A chat message (HTML, UTF-8) with the drawing as embedded PNG below the
+// caption (plain text, may be empty), at most maxBytes long: drawn at its own
+// size, smaller if it does not fit. Empty if even a small picture is too big.
+// Any thread.
+QByteArray luaDrawingToChatHtml(const LuaDrawing& drawing, const QString& caption, int maxBytes);
 
 // Shows the drawing of one script (canvas.* functions); GUI thread only.
 class CanvasWidget : public QWidget

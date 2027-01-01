@@ -59,6 +59,8 @@ public:
     void begin();                // before a run: empty, default size
     bool used() const { return _used; }
     LuaDrawing take();           // after a run: the drawing, then empty again
+    const LuaDrawing& drawing() const { return _drawing; } // as drawn so far
+    static LuaCanvas* from(lua_State* L); // canvas of this state, else a Lua error
 
     static void install(lua_State* L, LuaCanvas* canvas);
     static int luaSize(lua_State* L);
@@ -70,7 +72,6 @@ public:
     static int luaText(lua_State* L);
 
 private:
-    static LuaCanvas* from(lua_State* L);
     // Returns false if the budget is exhausted; then nothing is added.
     bool add(LuaCanvasCommand&& command, int cost);
 

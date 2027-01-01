@@ -231,6 +231,12 @@ const std::vector<LuaBinding> kBindings = {
     { "chat", "sendChat(\"CHAT_ID\", \"message\")", W, chat_sendChat,
       QT_TRANSLATE_NOOP("LuaBindings", "sends a chat message. Returns true if it was handed to RetroShare (no proof of delivery); false for an "
           "offline friend, who gets it later; false and a reason if the chat id is a peer but not a friend") },
+    { "chat", "sendCanvas(\"CHAT_ID\", \"caption\")", W, chat_sendCanvas,
+      QT_TRANSLATE_NOOP("LuaBindings", "sends what this run has drawn so far with canvas.* as a picture to a chat, with an optional caption "
+          "(plain text, up to 1000 bytes). Sent at the size of the drawing (at most 1280 pixels), smaller if it does not fit into a chat "
+          "message: up to about 900 x 450 usually stays sharp. Unpainted areas are white. Returns the same as chat.sendChat, also false and a "
+          "reason if the drawing has too much detail. For an offline friend each call queues another picture, so a script on a timer "
+          "should check peers.isOnline first. Recipients see the picture unless they switched off pictures in chats") },
     { "chat", "getLobbies()",                   R, chat_getLobbies,
       QT_TRANSLATE_NOOP("LuaBindings", "returns the joined lobbies: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, "
           "friends, identity (own, used there), autoSubscribe, participants (number) and lastActivity; names and topics chosen by other people") },

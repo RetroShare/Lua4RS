@@ -1,13 +1,20 @@
 #include "CanvasWidget.h"
 
+#include <algorithm>
+#include <utility>
+#include <vector>
+
+#include <QBuffer>
 #include <QClipboard>
 #include <QContextMenuEvent>
 #include <QFont>
 #include <QFontMetricsF>
 #include <QGuiApplication>
+#include <QHash>
 #include <QMenu>
 #include <QPainter>
 #include <QPen>
+#include <QSet>
 
 namespace {
 // Where a drawing of the given size lands in target: scaled to fit, centred.
@@ -93,6 +100,79 @@ QImage renderLuaDrawing(const LuaDrawing& drawing, int maxSide)
     paintLuaDrawing(painter, drawing, QRectF(image.rect()));
     painter.end();
     return image;
+}
+
+namespace {
+// PNG with a palette of the picture's own: a few times smaller than true colour.
+// The colours of the drawing stay exact, the rest are the most frequent blends
+// of smooth edges. (Qt's default palette is a fixed one and shifts the colours.)
+QByteArray palettePng(const LuaDrawing& drawing, const QImage& picture)
+{
+    const int maxColors = 256;
+    const QImage image = picture.convertToFormat(QImage::Format_RGB32);
+    QVector<QRgb> palette;
+    QSet<QRgb> known;
+    const auto add = [&](QRgb color, int limit) {
+        if(palette.size() >= limit || known.contains(color)) return;
+        known.insert(color);
+        palette.append(color);
+    };
+    add(qRgb(255, 255, 255), maxColors);
+    for(const LuaCanvasCommand& command : drawing.commands) add(command.color, maxColors / 2);
+
+    QHash<QRgb, int> counts;
+    for(int y = 0; y < image.height(); ++y)
+    {
+        const QRgb* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+        for(int x = 0; x < image.width(); ++x) ++counts[line[x]];
+    }
+    std::vector<std::pair<int, QRgb>> byCount;
+    byCount.reserve(size_t(counts.size()));
+    for(auto it = counts.constBegin(); it != counts.constEnd(); ++it) byCount.emplace_back(-it.value(), it.key());
+    std::sort(byCount.begin(), byCount.end());
+    for(const auto& entry : byCount) add(entry.second, maxColors);
+
+    QByteArray png;
+    QBuffer buffer(&png);
+    if(!buffer.open(QIODevice::WriteOnly) ||
+       !image.convertToFormat(QImage::Format_Indexed8, palette, Qt::ThresholdDither)
+             .save(&buffer, "PNG", 0)) // 0: smallest file
+        return QByteArray();
+    return png;
+}
+
+// Plain text as XML content: RetroShare reads chat messages as XML first.
+QString escapedCaption(const QString& caption)
+{
+    QString plain;
+    plain.reserve(caption.size());
+    for(const QChar c : caption)
+        if(c == QLatin1Char('\n') || (c.category() != QChar::Other_Control && c.unicode() < 0xfffe)) plain += c;
+    return plain.toHtmlEscaped().replace(QLatin1Char('\n'), QLatin1String("<br/>"));
+}
+}
+
+QByteArray luaDrawingToChatHtml(const LuaDrawing& drawing, const QString& caption, int maxBytes)
+{
+    const int largest = 1280, smallest = 200; // longer side in pixels
+    // One root element: RetroShare drops text in front of the first tag.
+    QByteArray head = "<body>";
+    if(!caption.isEmpty()) head += escapedCaption(caption).toUtf8() + "<br/>";
+    head += "<img src=\"data:image/png;base64,";
+    const QByteArray tail = "\"/></body>";
+
+    int side = qMin(largest, qRound(qMax(drawing.size.width(), drawing.size.height())));
+    while(true)
+    {
+        const QImage image = renderLuaDrawing(drawing, side);
+        if(image.isNull()) return QByteArray();
+        const QByteArray png = palettePng(drawing, image);
+        if(png.isEmpty()) return QByteArray();
+        const QByteArray html = head + png.toBase64() + tail;
+        if(html.size() <= maxBytes) return html;
+        if(side <= smallest) return QByteArray();
+        side = qMax(smallest, side * 85 / 100);
+    }
 }
 
 CanvasWidget::CanvasWidget(QWidget* parent) : QWidget(parent)

@@ -11,6 +11,7 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QPainter>
+#include <QXmlStreamReader>
 
 #include <lua.hpp>
 
@@ -72,6 +73,29 @@ QString run(lua_State* L, LuaCanvas& canvas, const QByteArray& code)
         lua_pop(L, 1);
     }
     return error;
+}
+
+// The picture of a chat message and its text (<br/> as line break); error is
+// set if the message is not well-formed XML.
+QImage chatImage(const QByteArray& html, QString& text, QString& error)
+{
+    QImage image;
+    text.clear();
+    QXmlStreamReader xml(html);
+    while(!xml.atEnd())
+    {
+        xml.readNext();
+        if(xml.isCharacters()) text += xml.text().toString();
+        else if(xml.isStartElement() && xml.name() == QLatin1String("br")) text += QLatin1Char('\n');
+        else if(xml.isStartElement() && xml.name() == QLatin1String("img"))
+        {
+            const QString src = xml.attributes().value(QLatin1String("src")).toString();
+            const QString prefix = QStringLiteral("data:image/png;base64,");
+            if(src.startsWith(prefix)) image.loadFromData(QByteArray::fromBase64(src.mid(prefix.size()).toLatin1()), "PNG");
+        }
+    }
+    error = xml.hasError() ? xml.errorString() : QString();
+    return image;
 }
 
 int render(const char* script, const char* image)
@@ -233,6 +257,41 @@ int main(int argc, char** argv)
     }
     CHECK(run(L, canvas, "canvas.size(4096, 10)").isEmpty());
     CHECK(renderLuaDrawing(canvas.take(), 1280).size() == QSize(1280, 3));
+
+    // luaDrawingToChatHtml (chat.sendCanvas): well-formed, within the limit,
+    // colours of the drawing exact, caption literal; off the GUI thread
+    CHECK(run(L, canvas, "canvas.size(600, 300) canvas.rect(0, 0, 300, 300, '#4e79a7') "
+                         "canvas.text(450, 150, 'Hi', '#000000', 20, 'center')").isEmpty());
+    {
+        const LuaDrawing d = canvas.take();
+        const QString caption = QString::fromUtf8("a <b> & \"\xc3\xa4\"\x01\nsecond :)");
+        QByteArray html;
+        std::thread([&]() { html = luaDrawingToChatHtml(d, caption, 31000); }).join();
+        CHECK(!html.isEmpty() && html.size() <= 31000);
+        QString text, error;
+        const QImage image = chatImage(html, text, error);
+        CHECK(error.isEmpty());
+        CHECK(text == QString::fromUtf8("a <b> & \"\xc3\xa4\"\nsecond :)\n"));
+        CHECK(image.size() == QSize(600, 300)); // own size, not enlarged
+        CHECK(image.pixel(10, 10) == qRgb(0x4e, 0x79, 0xa7));
+        CHECK(image.pixel(590, 10) == qRgb(255, 255, 255));
+        CHECK(chatImage(luaDrawingToChatHtml(d, QString(), 31000), text, error).size() == QSize(600, 300));
+        CHECK(text.isEmpty() && error.isEmpty());
+        CHECK(luaDrawingToChatHtml(d, QString(), 100).isEmpty()); // cannot fit
+        CHECK(luaDrawingToChatHtml(LuaDrawing(), QString(), 31000).isEmpty());
+    }
+    // too detailed at its own size: smaller, same shape
+    CHECK(run(L, canvas, "canvas.size(1000, 500) math.randomseed(1) for i = 1, 3000 do "
+                         "local x, y = math.random(0, 1000), math.random(0, 500) "
+                         "canvas.line(x, y, x + 20, y + 15, string.format('#%06x', math.random(0, 0xffffff)), 2) end").isEmpty());
+    {
+        QString text, error;
+        const QByteArray html = luaDrawingToChatHtml(canvas.take(), QString(), 31000);
+        CHECK(!html.isEmpty() && html.size() <= 31000);
+        const QImage image = chatImage(html, text, error);
+        CHECK(image.width() >= 200 && image.width() < 1000);
+        CHECK(qAbs(image.width() - 2 * image.height()) <= 1);
+    }
 
     lua_close(L);
     std::printf("%d checks, %d failures\n", checks, failures);

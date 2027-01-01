@@ -7,6 +7,7 @@
 
 #include "LuaCore.h"
 #include "LuaToRS.h"
+#include "gui/CanvasWidget.h"
 
 extern "C" {
 #include <lua.h>
@@ -39,6 +40,34 @@ extern "C" {
         const char* text = luaL_checkstring(L, 2);
         const char* reason = nullptr;
         const bool ok = sendToChat(chatId, text, reason);
+        lua_pushboolean(L, ok);
+        if(!reason) return 1;
+        lua_pushstring(L, reason);
+        return 2;
+    }
+
+    // chat.sendCanvas(chatId[, caption]) -> like sendChat; also false and why if the
+    // picture does not fit into a message. Sends what the run has drawn so far.
+    int chat_sendCanvas(lua_State* L)
+    {
+        const size_t maxCaption = 1000;
+        const char* chatId = luaL_checkstring(L, 1);
+        size_t length = 0;
+        const char* caption = luaL_optlstring(L, 2, "", &length);
+        if(length > maxCaption) return luaL_argerror(L, 2, "caption is longer than 1000 bytes");
+        const LuaCanvas* canvas = LuaCanvas::from(L);
+        if(canvas->drawing().commands.isEmpty())
+            return luaL_error(L, "nothing to send: this run has not drawn anything yet (canvas.*)");
+        bool ok = false;
+        const char* reason = nullptr;
+        {
+            // Lobbies drop longer messages. Other chats have no limit, but the same
+            // size keeps the picture readable and the traffic small there too.
+            const int maxBytes = int(rsChats->getMaxMessageSecuritySize(RS_CHAT_TYPE_LOBBY));
+            const QByteArray html = luaDrawingToChatHtml(canvas->drawing(), QString::fromUtf8(caption, int(length)), maxBytes);
+            if(html.isEmpty()) reason = "the drawing has too much detail for a chat message";
+            else ok = sendToChat(chatId, html.toStdString(), reason);
+        }
         lua_pushboolean(L, ok);
         if(!reason) return 1;
         lua_pushstring(L, reason);
