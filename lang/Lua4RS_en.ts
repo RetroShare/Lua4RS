@@ -1696,52 +1696,62 @@ Access: Write (new script).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="317"/>
-        <source>sets the size of the drawing (10 to 4096 units; default 400 x 300) and clears it. The Canvas tab scales the drawing to fit. Each run starts with an empty drawing; a run that uses no canvas function, or fails, keeps the previous one</source>
+        <location filename="../Lua/LuaCore.cpp" line="315"/>
+        <source>sends data with a POST request, e.g. to a push service or bot API; same rules and return values as http.get. A string is sent as it is (text/plain), a table as JSON (up to 8 MiB). Optional third argument: {headers = {...}} as for http.get, e.g. another Content-Type. Redirects are not followed. Tokens in the script are readable for everyone who gets the script</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="321"/>
-        <source>clears the drawing; with a color (&quot;#rrggbb&quot;) fills it with that color</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../Lua/LuaCore.cpp" line="323"/>
-        <source>draws a line from x1, y1 to x2, y2 with a color and an optional width (default 1, up to 100). 0, 0 is the top left corner; coordinates from -10000 to 10000</source>
+        <location filename="../Lua/LuaCore.cpp" line="319"/>
+        <source>sends any request: method GET (default), HEAD, POST, PUT, PATCH or DELETE; headers as for http.get, body as for http.post (not with GET and HEAD). Returns a table for every answer, also for errors like 404: ok (true for status 200 to 299), status, body and headers (names in lower case); or nil, an error text and the HTTP status if no complete answer arrived. Redirects are followed only for GET and HEAD; for others read status and headers.location. Decode JSON answers with jsonapi.decode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../Lua/LuaCore.cpp" line="326"/>
+        <source>sets the size of the drawing (10 to 4096 units; default 400 x 300) and clears it. The Canvas tab scales the drawing to fit. Each run starts with an empty drawing; a run that uses no canvas function, or fails, keeps the previous one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua/LuaCore.cpp" line="330"/>
+        <source>clears the drawing; with a color (&quot;#rrggbb&quot;) fills it with that color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua/LuaCore.cpp" line="332"/>
+        <source>draws a line from x1, y1 to x2, y2 with a color and an optional width (default 1, up to 100). 0, 0 is the top left corner; coordinates from -10000 to 10000</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Lua/LuaCore.cpp" line="335"/>
         <source>draws a filled rectangle: x, y of the top left corner, width, height, color</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="328"/>
+        <location filename="../Lua/LuaCore.cpp" line="337"/>
         <source>draws a filled pie slice: centre x, y, radius, start angle and span in degrees, color. 0 degrees is 3 o&apos;clock, positive angles turn counter-clockwise (negative span: clockwise); span 360 is a full circle</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="331"/>
+        <location filename="../Lua/LuaCore.cpp" line="340"/>
         <source>draws a filled polygon through the points {x1, y1, x2, y2, ...} (3 to 100 points), e.g. triangles, diamonds, arrows or the area under a line. Rotate shapes by rotating their points (math.cos/math.sin)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="334"/>
+        <location filename="../Lua/LuaCore.cpp" line="343"/>
         <source>draws one line of text (up to 200 characters, shown exactly as given): x, y of the anchor (y is the vertical middle of the text), color, optional size (default 12), alignment to x (&quot;left&quot;, &quot;center&quot;, &quot;right&quot;) and angle in degrees clockwise around the anchor (e.g. -90 for a vertical axis title). At most 5000 commands per drawing; a polygon counts one per point</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="341"/>
+        <location filename="../Lua/LuaCore.cpp" line="350"/>
         <source>returns the value saved under key by this script, or nil. NOT encrypted: do not store passwords or keys</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="343"/>
+        <location filename="../Lua/LuaCore.cpp" line="352"/>
         <source>saves a value for later runs of this script (string, number, boolean or table; nil deletes). Written after the run, at most 256 KB per script. NOT encrypted: anyone with access to the Lua4RS folder can read it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="345"/>
+        <location filename="../Lua/LuaCore.cpp" line="354"/>
         <source>returns the keys of this script&apos;s store, sorted</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1832,37 +1842,37 @@ Access: Write (new script).</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="525"/>
+        <location filename="../Lua/LuaCore.cpp" line="534"/>
         <source> [%1: changed since approval]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="527"/>
+        <location filename="../Lua/LuaCore.cpp" line="536"/>
         <source> [%1: changed example, not approved]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="529"/>
+        <location filename="../Lua/LuaCore.cpp" line="538"/>
         <source> [%1: not approved]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="532"/>
+        <location filename="../Lua/LuaCore.cpp" line="541"/>
         <source>running %1%2 — trigger: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="549"/>
+        <location filename="../Lua/LuaCore.cpp" line="558"/>
         <source>planned run of %1 dropped: the script changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="565"/>
+        <location filename="../Lua/LuaCore.cpp" line="574"/>
         <source>planned run of %1 cancelled: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../Lua/LuaCore.cpp" line="576"/>
+        <location filename="../Lua/LuaCore.cpp" line="585"/>
         <source>%n planned run(s) cancelled</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1870,92 +1880,92 @@ Access: Write (new script).</source>
         </translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="605"/>
+        <location filename="../Lua/LuaCore.cpp" line="614"/>
         <source>runs again in %1 s (at least %1 s for scripts that are not approved)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="606"/>
+        <location filename="../Lua/LuaCore.cpp" line="615"/>
         <source>runs again in %1 s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="611"/>
+        <location filename="../Lua/LuaCore.cpp" line="620"/>
         <source>planned run cancelled by the script</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="615"/>
+        <location filename="../Lua/LuaCore.cpp" line="624"/>
         <source>rs.runLater ignored: RetroShare is shutting down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="616"/>
+        <location filename="../Lua/LuaCore.cpp" line="625"/>
         <source>rs.runLater ignored: test and ad-hoc runs plan no runs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="619"/>
+        <location filename="../Lua/LuaCore.cpp" line="628"/>
         <source>rs.runLater ignored: the run failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="622"/>
+        <location filename="../Lua/LuaCore.cpp" line="631"/>
         <source>rs.runLater ignored: save the script first (a planned run executes the saved code)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="625"/>
+        <location filename="../Lua/LuaCore.cpp" line="634"/>
         <source>rs.runLater ignored: cancelled while the script ran</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="647"/>
+        <location filename="../Lua/LuaCore.cpp" line="656"/>
         <source>script renamed, replaced or deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="737"/>
+        <location filename="../Lua/LuaCore.cpp" line="746"/>
         <source>running %1 as %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="751"/>
+        <location filename="../Lua/LuaCore.cpp" line="760"/>
         <source>The jsonapi table was replaced by a script. Restart the plugin to restore it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="762"/>
+        <location filename="../Lua/LuaCore.cpp" line="771"/>
         <source>Could not apply JSON API settings. Restore jsonapi.configure if your script changed it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="893"/>
+        <location filename="../Lua/LuaCore.cpp" line="902"/>
         <source>Script failed (trigger: %1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="906"/>
+        <location filename="../Lua/LuaCore.cpp" line="915"/>
         <source>[rs.notify, not shown in a test run] %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="919"/>
+        <location filename="../Lua/LuaCore.cpp" line="928"/>
         <source>notification: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="922"/>
+        <location filename="../Lua/LuaCore.cpp" line="931"/>
         <source>notification not shown, switched off on RetroShare&apos;s Notify page: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="926"/>
+        <location filename="../Lua/LuaCore.cpp" line="935"/>
         <source>notification not shown, too many waiting: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="1032"/>
+        <location filename="../Lua/LuaCore.cpp" line="1041"/>
         <source>MCP agent runs %1 as %2</source>
         <translation type="unfinished"></translation>
     </message>

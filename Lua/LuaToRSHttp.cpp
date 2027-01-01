@@ -1,6 +1,5 @@
 #include <QNetworkProxy>
 #include <QNetworkRequest>
-#include <QUrl>
 
 #include <retroshare/rsinit.h>
 #include <retroshare/rspeers.h>
@@ -31,7 +30,7 @@ bool httpProxy(QNetworkProxy& proxy, bool& useProxy, QString& error)
         rsPeers->getProxyServer(RS_HIDDEN_TYPE_TOR, address, port, status);
     if(address.empty() || port == 0)
     {
-        error = "http.get is not available: this hidden node has no Tor proxy";
+        error = "is not available: this hidden node has no Tor proxy";
         return false;
     }
     proxy = QNetworkProxy(QNetworkProxy::Socks5Proxy, QString::fromStdString(address), port);
@@ -40,43 +39,56 @@ bool httpProxy(QNetworkProxy& proxy, bool& useProxy, QString& error)
     return true;
 }
 
-// Error message or empty; the response is only valid without an error.
-LuaHttpResponse httpGet(const QString& text, const LuaHttpOptions& options)
+// Sends the request of the function named label. Connection and cookies are kept
+// for the rest of this run only.
+LuaHttpResponse httpSend(const LuaHttpOptions& options, const QString& label)
 {
     LuaHttpResponse response;
-    const QUrl url(text, QUrl::StrictMode);
-    // https only: keeps scripts away from the local JSON API and MCP endpoint.
-    if(!url.isValid() || url.scheme() != "https" || url.host().isEmpty() || !url.userInfo().isEmpty())
-    {
-        response.error = "http.get expects an https:// URL without credentials";
-        return response;
-    }
+    QNetworkRequest request;
     QNetworkProxy proxy;
     bool useProxy = false;
-    if(!httpProxy(proxy, useProxy, response.error)) return response;
-    QNetworkRequest request(url);
-    // Some servers (e.g. Flickr's CDN) reject Qt's default "Mozilla/5.0".
-    // Firefox ESR, the base of Tor Browser: stays current for about a year; update with each new ESR.
-    if(!options.hasHeader("User-Agent"))
-        request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0"));
-    for(const auto& header : options.headers) request.setRawHeader(header.first, header.second);
-    // Else Qt replaces the script's Cookie header with the cookies of this run.
-    // Cookies the server sets are still kept.
-    if(options.hasHeader("Cookie"))
-        request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
-    // Follows https -> https only. Qt sends the script's headers on to the redirect
-    // target, so with credentials among them only to the same origin.
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, options.sameOriginRedirects
-                         ? QNetworkRequest::SameOriginRedirectPolicy : QNetworkRequest::NoLessSafeRedirectPolicy);
-    // Connection and cookies are kept for the rest of this run only.
-    response = luaHttpRequest(request, nullptr, 10000, "http.get", useProxy ? &proxy : nullptr, true);
+    if(!luaHttpPrepare(options, request, response.error) || !httpProxy(proxy, useProxy, response.error))
+    {
+        response.error = label + " " + response.error;
+        return response;
+    }
+    response = luaHttpRequest(request, options.method, options.body, 10000, label, useProxy ? &proxy : nullptr, true);
     // Qt reports a blocked redirect as the redirect's status: say why.
-    if(options.sameOriginRedirects && response.status >= 300 && response.status < 400)
-        response.error += "; with an Authorization or Cookie header, redirects to another host are not followed";
+    if(!response.error.isEmpty() && response.status >= 300 && response.status < 400)
+    {
+        if(!options.followsRedirects()) response.error += "; redirects are only followed for GET and HEAD";
+        else if(options.sameOriginRedirects)
+            response.error += "; with an Authorization or Cookie header, redirects to another host are not followed";
+    }
     return response;
+}
+
+void pushBytes(lua_State* L, const QByteArray& bytes)
+{
+    lua_pushlstring(L, bytes.constData(), size_t(bytes.size()));
+}
+
+// nil, error, status
+int pushHttpError(lua_State* L, const LuaHttpResponse& response)
+{
+    lua_pushnil(L);
+    pushBytes(L, response.error.toUtf8());
+    lua_pushinteger(L, response.status);
+    return 3;
+}
+
+// body, nil, status or nil, error, status
+int pushHttpBody(lua_State* L, const LuaHttpResponse& response)
+{
+    if(!response.error.isEmpty()) return pushHttpError(L, response);
+    pushBytes(L, response.body);
+    lua_pushnil(L);
+    lua_pushinteger(L, response.status);
+    return 3;
 }
 }
 
+// Argument errors are raised outside the blocks: no C++ objects alive then (see ARCHITECTURE.md).
 extern "C" {
 
     // http.get("https://..." [, {headers = {...}}]) -> body, nil, status or nil, error, status
@@ -86,28 +98,63 @@ extern "C" {
         const char* url = luaL_checklstring(L, 1, &length);
         {
             LuaHttpOptions options;
-            QString optionsError;
-            if(luaHttpOptions(L, 2, options, optionsError))
-            {
-                const LuaHttpResponse response = httpGet(QString::fromUtf8(url, int(length)), options);
-                if(response.error.isEmpty())
-                {
-                    lua_pushlstring(L, response.body.constData(), size_t(response.body.size()));
-                    lua_pushnil(L);
-                }
-                else
-                {
-                    const QByteArray error = response.error.toUtf8();
-                    lua_pushnil(L);
-                    lua_pushlstring(L, error.constData(), size_t(error.size()));
-                }
-                lua_pushinteger(L, response.status);
-                return 3;
-            }
-            const QByteArray error = optionsError.toUtf8();
-            lua_pushlstring(L, error.constData(), size_t(error.size()));
+            QString error;
+            options.url = QByteArray(url, int(length));
+            if(luaHttpOptions(L, 2, options, error)) return pushHttpBody(L, httpSend(options, "http.get"));
+            pushBytes(L, error.toUtf8());
         }
-        // Raised outside the block above: no C++ objects alive (see ARCHITECTURE.md).
         return luaL_argerror(L, 2, lua_tostring(L, -1));
+    }
+
+    // http.post("https://...", body [, {headers = {...}}]) -> like http.get
+    int http_post(lua_State* L)
+    {
+        size_t length = 0;
+        const char* url = luaL_checklstring(L, 1, &length);
+        int wrong = 2;
+        {
+            LuaHttpOptions options;
+            QString error;
+            options.method = "POST";
+            options.url = QByteArray(url, int(length));
+            if(luaHttpBody(L, 2, options, error))
+            {
+                wrong = 3;
+                if(luaHttpOptions(L, 3, options, error)) return pushHttpBody(L, httpSend(options, "http.post"));
+            }
+            pushBytes(L, error.toUtf8());
+        }
+        return luaL_argerror(L, wrong, lua_tostring(L, -1));
+    }
+
+    // http.request({url = "https://...", method = "PUT", headers = {...}, body = ...})
+    //   -> {ok = , status = , headers = {}, body = } for every answer of the server,
+    //      or nil, error, status if there is no complete one
+    int http_request(lua_State* L)
+    {
+        {
+            LuaHttpOptions options;
+            QString error;
+            if(luaHttpRequestTable(L, 1, options, error))
+            {
+                const LuaHttpResponse response = httpSend(options, "http.request");
+                if(!response.complete) return pushHttpError(L, response);
+                lua_createtable(L, 0, 4);
+                lua_pushboolean(L, response.error.isEmpty());  lua_setfield(L, -2, "ok");
+                lua_pushinteger(L, response.status);           lua_setfield(L, -2, "status");
+                pushBytes(L, response.body);                   lua_setfield(L, -2, "body");
+                lua_createtable(L, 0, int(response.headers.size()));
+                for(const auto& header : response.headers)
+                {
+                    pushBytes(L, header.first.toLower());
+                    pushBytes(L, header.second);
+                    lua_rawset(L, -3);
+                }
+                lua_setfield(L, -2, "headers");
+                return 1;
+            }
+            pushBytes(L, error.toUtf8());
+        }
+        return luaL_argerror(L, 1, lua_tostring(L, -1));
     }
 }

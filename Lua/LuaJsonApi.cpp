@@ -315,7 +315,7 @@ int call(lua_State* L)
     if(!connection(L, path, request, timeout, error)) return failure(L, error);
     request.setRawHeader("Accept", "application/json");
     const QByteArray body = serialize(payload);
-    const LuaHttpResponse response = luaHttpRequest(request, &body, timeout, "JSON API");
+    const LuaHttpResponse response = luaHttpRequest(request, "POST", body, timeout, "JSON API");
     const int status = response.status;
     if(!response.error.isEmpty()) return failure(L, response.error, status);
     QJsonValue value;
@@ -413,11 +413,14 @@ int subscribe(lua_State* L)
 namespace {
 // One request on manager's thread; done() runs there once the reply is finished.
 // The reply is aborted on timeout, cancellation of the script, or more than 8 MiB.
-void startRequest(QNetworkAccessManager& manager, const QNetworkRequest& request, const QByteArray* post,
-                  int timeout, const QString& label, const std::atomic<bool>* cancel,
+void startRequest(QNetworkAccessManager& manager, const QNetworkRequest& request, const QByteArray& method,
+                  const QByteArray& body, int timeout, const QString& label, const std::atomic<bool>* cancel,
                   LuaHttpResponse& result, std::function<void()> done)
 {
-    QNetworkReply* reply = post ? manager.post(request, *post) : manager.get(request);
+    QNetworkReply* reply = method == "GET"  ? manager.get(request)
+                         : method == "HEAD" ? manager.head(request)
+                         : method == "POST" ? manager.post(request, body)
+                         : manager.sendCustomRequest(request, method, body);
     // Children of the reply: they stop with it (see finished below).
     auto timer = new QTimer(reply);
     timer->setSingleShot(true);
@@ -445,6 +448,12 @@ void startRequest(QNetworkAccessManager& manager, const QNetworkRequest& request
         QObject::disconnect(reply, &QNetworkReply::readyRead, nullptr, nullptr);
         result.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         result.body += reply->readAll();
+        result.headers = reply->rawHeaderPairs();
+        // Below 200: network and proxy errors, also a blocked redirect; 399: broken
+        // protocol. The others only stand for the status. (407: no proxy answers us so.)
+        const int code = reply->error();
+        result.complete = result.error.isEmpty() && result.status &&
+                          (code == QNetworkReply::NoError || (code >= 200 && code != QNetworkReply::ProtocolFailure));
         if(result.error.isEmpty() && (result.status < 200 || result.status >= 300))
             result.error = result.status ? QString("%1 returned HTTP %2").arg(label).arg(result.status)
                                          : label + " connection failed: " + reply->errorString();
@@ -474,7 +483,7 @@ public:
         _thread.wait(); // _context is destroyed after this, with its thread stopped
     }
     // Blocks the calling (Lua) thread until the request is finished or aborted.
-    LuaHttpResponse request(const QNetworkRequest& request, const QByteArray* post, int timeout,
+    LuaHttpResponse request(const QNetworkRequest& request, const QByteArray& method, const QByteArray& body, int timeout,
                             const QString& label, const QNetworkProxy* proxy, const std::atomic<bool>* cancel)
     {
         LuaHttpResponse result;
@@ -484,7 +493,7 @@ public:
         QMetaObject::invokeMethod(&_context, [&, finished]() {
             if(!_manager) _manager = new QNetworkAccessManager;
             _manager->setProxy(proxy ? *proxy : QNetworkProxy(QNetworkProxy::DefaultProxy));
-            startRequest(*_manager, request, post, timeout, label, cancel, result,
+            startRequest(*_manager, request, method, body, timeout, label, cancel, result,
                          [finished]() { finished->set_value(); });
         }, Qt::QueuedConnection);
         done.wait();
@@ -497,8 +506,8 @@ private:
     QNetworkAccessManager* _manager = nullptr;
 };
 
-LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray* post, int timeout,
-                               const QString& label, const QNetworkProxy* proxy, bool perRun)
+LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray& method, const QByteArray& body,
+                               int timeout, const QString& label, const QNetworkProxy* proxy, bool perRun)
 {
     timeout = LuaExecutionGuard::remainingMilliseconds(timeout);
     const auto cancel = LuaExecutionGuard::cancellationFlag();
@@ -507,7 +516,7 @@ LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray*
         if(std::shared_ptr<void>* slot = LuaExecutionGuard::httpSession())
         {
             if(!*slot) *slot = std::make_shared<LuaHttpSession>();
-            return std::static_pointer_cast<LuaHttpSession>(*slot)->request(request, post, timeout, label, proxy, cancel);
+            return std::static_pointer_cast<LuaHttpSession>(*slot)->request(request, method, body, timeout, label, proxy, cancel);
         }
     }
     LuaHttpResponse result;
@@ -516,7 +525,7 @@ LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray*
         QNetworkAccessManager manager;
         if(proxy) manager.setProxy(*proxy);
         QEventLoop loop;
-        startRequest(manager, request, post, timeout, label, cancel, result, [&loop]() { loop.quit(); });
+        startRequest(manager, request, method, body, timeout, label, cancel, result, [&loop]() { loop.quit(); });
         loop.exec();
     });
     worker.join();
@@ -526,6 +535,14 @@ LuaHttpResponse luaHttpRequest(const QNetworkRequest& request, const QByteArray*
 bool luaToJson(lua_State* L, int index, QJsonValue& value, QString& error)
 {
     return toJson(L, index, value, error);
+}
+
+bool luaToJsonText(lua_State* L, int index, QByteArray& text, QString& error)
+{
+    QJsonValue value;
+    if(!toJson(L, index, value, error)) return false;
+    text = serialize(value);
+    return true;
 }
 
 bool pushLuaJson(lua_State* L, const QJsonValue& value, QString& error)

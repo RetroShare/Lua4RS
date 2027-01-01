@@ -2,7 +2,12 @@
 
 #include <cstring>
 
+#include <QNetworkRequest>
+#include <QUrl>
+
 #include <lua.hpp>
+
+#include "LuaJsonApi.h"
 
 namespace {
 // RFC 9110 token: what a header name may consist of.
@@ -74,7 +79,7 @@ bool readHeaders(lua_State* L, int table, LuaHttpOptions& options, QString& erro
         if(!token || name.size() > LuaHttpOptions::kMaxNameLength)
             error = "invalid header name" + quoted(name);
         else if(reservedName(lower))
-            error = "header" + quoted(name) + " is set by http.get itself";
+            error = "header" + quoted(name) + " cannot be set by a script";
         else if(seen.contains(lower))
             error = "header" + quoted(name) + " is given twice";
         else if(!isValue)
@@ -106,21 +111,125 @@ bool LuaHttpOptions::hasHeader(const QByteArray& name) const
     return false;
 }
 
-bool luaHttpOptions(lua_State* L, int index, LuaHttpOptions& options, QString& error)
+namespace {
+// Reads a table whose keys must all be known: read(key) gets the value at the
+// top of the stack; it returns false with an error text, or sets known to false.
+template<typename Read>
+bool readTable(lua_State* L, int index, const char* knownKeys, QString& error, Read read)
 {
-    if(lua_isnoneornil(L, index)) return true;
-    if(!lua_istable(L, index)) { error = "options table expected, e.g. {headers = {...}}"; return false; }
     index = lua_absindex(L, index);
     lua_pushnil(L);
     while(lua_next(L, index))
     {
         size_t length = 0;
-        const bool isHeaders = lua_type(L, -2) == LUA_TSTRING &&
-                               std::strcmp(lua_tolstring(L, -2, &length), "headers") == 0 && length == 7;
-        if(!isHeaders) { lua_pop(L, 2); error = "unknown option (known: headers)"; return false; }
-        if(!lua_istable(L, -1)) { lua_pop(L, 2); error = "headers must be a table of name = value"; return false; }
-        if(!readHeaders(L, lua_gettop(L), options, error)) { lua_pop(L, 2); return false; }
+        QByteArray key;
+        if(lua_type(L, -2) == LUA_TSTRING)
+        {
+            const char* data = lua_tolstring(L, -2, &length);
+            key = QByteArray(data, int(length));
+        }
+        bool known = true;
+        const bool ok = read(key, known);
+        if(!known) error = QString("unknown option (known: %1)").arg(knownKeys);
+        if(!ok || !known) { lua_pop(L, 2); return false; }
         lua_pop(L, 1);
     }
+    return true;
+}
+
+bool headersField(lua_State* L, LuaHttpOptions& options, QString& error)
+{
+    if(lua_istable(L, -1)) return readHeaders(L, lua_gettop(L), options, error);
+    error = "headers must be a table of name = value";
+    return false;
+}
+
+bool stringField(lua_State* L, const char* name, QByteArray& value, QString& error)
+{
+    if(lua_type(L, -1) != LUA_TSTRING) { error = QString("%1 must be a string").arg(name); return false; }
+    size_t length = 0;
+    const char* data = lua_tolstring(L, -1, &length);
+    value = QByteArray(data, int(length));
+    return true;
+}
+}
+
+bool luaHttpOptions(lua_State* L, int index, LuaHttpOptions& options, QString& error)
+{
+    if(lua_isnoneornil(L, index)) return true;
+    if(!lua_istable(L, index)) { error = "options table expected, e.g. {headers = {...}}"; return false; }
+    return readTable(L, index, "headers", error, [&](const QByteArray& key, bool& known) {
+        known = key == "headers";
+        return known && headersField(L, options, error);
+    });
+}
+
+bool luaHttpBody(lua_State* L, int index, LuaHttpOptions& options, QString& error)
+{
+    if(lua_type(L, index) == LUA_TSTRING)
+    {
+        size_t length = 0;
+        const char* data = lua_tolstring(L, index, &length);
+        if(length > size_t(LuaHttpOptions::kMaxBody)) { error = "body is longer than 8 MiB"; return false; }
+        options.body = QByteArray(data, int(length));
+        options.bodyType = "text/plain; charset=utf-8";
+        return true;
+    }
+    if(!lua_istable(L, index)) { error = "body must be a string, or a table to send as JSON"; return false; }
+    if(!luaToJsonText(L, index, options.body, error)) { error = "body: " + error; return false; }
+    if(options.body.size() > LuaHttpOptions::kMaxBody) { error = "body is longer than 8 MiB"; return false; }
+    options.bodyType = "application/json";
+    return true;
+}
+
+bool luaHttpRequestTable(lua_State* L, int index, LuaHttpOptions& options, QString& error)
+{
+    if(!lua_istable(L, index))
+    { error = "table expected, e.g. {method = \"POST\", url = \"https://...\", body = \"...\"}"; return false; }
+    const bool ok = readTable(L, index, "url, method, headers, body", error, [&](const QByteArray& key, bool& known) {
+        if(key == "url") return stringField(L, "url", options.url, error);
+        if(key == "method") return stringField(L, "method", options.method, error);
+        if(key == "headers") return headersField(L, options, error);
+        if(key == "body") return luaHttpBody(L, -1, options, error);
+        known = false;
+        return false;
+    });
+    if(!ok) return false;
+    options.method = options.method.toUpper();
+    static const char* const methods[] = { "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE" };
+    bool supported = false;
+    for(const char* method : methods) supported = supported || options.method == method;
+    if(options.url.isEmpty()) error = "url is missing";
+    else if(!supported) error = "method must be GET, HEAD, POST, PUT, PATCH or DELETE";
+    else if(options.followsRedirects() && !options.bodyType.isEmpty()) error = "GET and HEAD requests have no body";
+    return error.isEmpty();
+}
+
+bool luaHttpPrepare(const LuaHttpOptions& options, QNetworkRequest& request, QString& error, const QString& scheme)
+{
+    const QUrl url(QString::fromUtf8(options.url.constData(), options.url.size()), QUrl::StrictMode);
+    if(!url.isValid() || url.scheme() != scheme || url.host().isEmpty() || !url.userInfo().isEmpty())
+    {
+        error = "expects an https:// URL without credentials";
+        return false;
+    }
+    request = QNetworkRequest(url);
+    // Some servers (e.g. Flickr's CDN) reject Qt's default "Mozilla/5.0".
+    // Firefox ESR, the base of Tor Browser: stays current for about a year; update with each new ESR.
+    if(!options.hasHeader("User-Agent"))
+        request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0"));
+    if(!options.bodyType.isEmpty() && !options.hasHeader("Content-Type"))
+        request.setRawHeader("Content-Type", options.bodyType);
+    for(const auto& header : options.headers) request.setRawHeader(header.first, header.second);
+    // Else Qt replaces the script's Cookie header with the cookies of this run.
+    // Cookies the server sets are still kept.
+    if(options.hasHeader("Cookie"))
+        request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    // Follows https -> https only. Qt sends the script's headers on to the redirect
+    // target, so with credentials among them only to the same origin.
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         !options.followsRedirects() ? QNetworkRequest::ManualRedirectPolicy
+                         : options.sameOriginRedirects ? QNetworkRequest::SameOriginRedirectPolicy
+                         : QNetworkRequest::NoLessSafeRedirectPolicy);
     return true;
 }

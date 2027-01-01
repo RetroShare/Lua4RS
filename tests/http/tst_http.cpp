@@ -1,10 +1,22 @@
-// Tests for the options of http.get (headers), no RetroShare or network needed.
+// Tests for http.get, http.post and http.request: arguments, and real requests
+// to a server in this process. No RetroShare or network needed.
 // Build: qmake http.pro && make && ./tst_http
+#include <atomic>
 #include <cstdio>
+#include <functional>
+#include <future>
+#include <thread>
+
+#include <QCoreApplication>
+#include <QNetworkRequest>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QUrl>
 
 #include <lua.hpp>
 
 #include "LuaHttpOptions.h"
+#include "LuaJsonApi.h"
 
 namespace {
 int failures = 0;
@@ -20,7 +32,8 @@ void check(bool condition, const char* what, int line)
 // Evaluates code (an expression for the options argument) and reads it as
 // http.get would. Returns "" on success, else the error text. The stack must
 // be as before, also after an error.
-QString parse(lua_State* L, const char* code, LuaHttpOptions* result = nullptr)
+using Reader = bool (*)(lua_State*, int, LuaHttpOptions&, QString&);
+QString parseWith(Reader reader, lua_State* L, const char* code, LuaHttpOptions* result = nullptr)
 {
     const int top = lua_gettop(L);
     const QByteArray chunk = QByteArray("return ") + code;
@@ -33,12 +46,100 @@ QString parse(lua_State* L, const char* code, LuaHttpOptions* result = nullptr)
     lua_pushinteger(L, 42); // something above the options, as a guard
     LuaHttpOptions options;
     QString error;
-    const bool ok = luaHttpOptions(L, -2, options, error);
+    const bool ok = reader(L, -2, options, error);
     check(lua_gettop(L) == top + 2 && lua_tointeger(L, -1) == 42, "stack unchanged", __LINE__);
     check(ok == error.isEmpty(), "error text exactly on failure", __LINE__);
     lua_settop(L, top);
     if(result) *result = options;
     return error;
+}
+
+QString parse(lua_State* L, const char* code, LuaHttpOptions* result = nullptr)
+{ return parseWith(luaHttpOptions, L, code, result); }
+QString parseBody(lua_State* L, const char* code, LuaHttpOptions* result = nullptr)
+{ return parseWith(luaHttpBody, L, code, result); }
+QString parseRequest(lua_State* L, const char* code, LuaHttpOptions* result = nullptr)
+{ return parseWith(luaHttpRequestTable, L, code, result); }
+
+// Error of luaHttpPrepare for a URL, "" if it is accepted.
+QString urlError(const QByteArray& url)
+{
+    LuaHttpOptions options;
+    options.url = url;
+    QNetworkRequest request;
+    QString error;
+    const bool ok = luaHttpPrepare(options, request, error);
+    check(ok == error.isEmpty(), "error text exactly on failure", __LINE__);
+    return error;
+}
+
+// A server on 127.0.0.1 in its own thread, one request per connection: answer()
+// gets the whole request and returns the whole response.
+class Server
+{
+public:
+    explicit Server(std::function<QByteArray(const QByteArray&)> answer)
+    {
+        std::promise<quint16> port;
+        std::future<quint16> ready = port.get_future();
+        _thread = std::thread([this, answer, &port]() {
+            QTcpServer server;
+            server.listen(QHostAddress::LocalHost);
+            port.set_value(server.serverPort());
+            while(!_stop)
+            {
+                if(!server.waitForNewConnection(20)) continue;
+                QTcpSocket* socket = server.nextPendingConnection();
+                QByteArray request;
+                while(!whole(request) && socket->waitForReadyRead(2000)) request += socket->readAll();
+                ++requests;
+                socket->write(answer(request));
+                socket->waitForBytesWritten(2000);
+                socket->disconnectFromHost();
+                if(socket->state() != QAbstractSocket::UnconnectedState) socket->waitForDisconnected(2000);
+                delete socket;
+            }
+        });
+        _port = ready.get();
+    }
+    ~Server() { _stop = true; _thread.join(); }
+    QByteArray url(const QByteArray& path) const { return "http://127.0.0.1:" + QByteArray::number(_port) + path; }
+    std::atomic<int> requests{0};
+private:
+    static bool whole(const QByteArray& request)
+    {
+        const int end = request.indexOf("\r\n\r\n");
+        if(end < 0) return false;
+        const QByteArray head = request.left(end).toLower();
+        const int at = head.indexOf("\r\ncontent-length:");
+        if(at < 0) return true;
+        const int from = at + 17;
+        const int to = head.indexOf("\r\n", from);
+        return request.size() >= end + 4 + head.mid(from, to < 0 ? -1 : to - from).trimmed().toInt();
+    }
+    std::atomic<bool> _stop{false};
+    quint16 _port = 0;
+    std::thread _thread;
+};
+
+QByteArray reply(const QByteArray& status, const QByteArray& body, const QByteArray& headers = QByteArray())
+{
+    return "HTTP/1.1 " + status + "\r\nConnection: close\r\n" + headers +
+           "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body;
+}
+
+LuaHttpResponse send(const LuaHttpOptions& options)
+{
+    QNetworkRequest request;
+    LuaHttpResponse response;
+    if(!luaHttpPrepare(options, request, response.error, "http")) return response;
+    return luaHttpRequest(request, options.method, options.body, 3000, "test");
+}
+
+QByteArray header(const LuaHttpResponse& response, const QByteArray& name)
+{
+    for(const auto& h : response.headers) if(h.first.toLower() == name) return h.second;
+    return QByteArray();
 }
 
 QByteArray header(const LuaHttpOptions& options, const QByteArray& name)
@@ -49,10 +150,12 @@ QByteArray header(const LuaHttpOptions& options, const QByteArray& name)
 }
 } // namespace
 
-int main()
+int main(int argc, char** argv)
 {
+    QCoreApplication app(argc, argv);
     lua_State* L = luaL_newstate();
     luaL_openlibs(L);
+    registerLuaJsonApi(L); // jsonapi.null, jsonapi.array
     LuaHttpOptions o;
 
     // no options, empty options, no headers
@@ -91,13 +194,13 @@ int main()
     CHECK(parse(L, "{headers = {[''] = 'b'}}").contains("invalid header name"));
     CHECK(parse(L, "{headers = {'positional'}}") == "header names must be strings");
 
-    // headers http.get sets itself, in any spelling
+    // headers reserved for Qt, in any spelling
     for(const char* name : {"Host", "content-length", "Transfer-Encoding", "CONNECTION", "Keep-Alive", "Upgrade",
                             "TE", "Trailer", "Expect", "HTTP2-Settings", "Accept-Encoding", "Proxy-Authorization", "proxy-connection"})
     {
         const QByteArray code = QByteArray("{headers = {['") + name + "'] = 'x'}}";
         const QString error = parse(L, code.constData());
-        check(error.contains("is set by http.get itself"), name, __LINE__);
+        check(error.contains("cannot be set by a script"), name, __LINE__);
     }
 
     // duplicates differing in case, wrong value types
@@ -122,6 +225,131 @@ int main()
     // raw access: metamethods of the tables are not run
     CHECK(parse(L, "setmetatable({}, {__index = function() error('ran') end, __pairs = function() error('ran') end})").isEmpty());
     CHECK(parse(L, "{headers = setmetatable({}, {__index = function() error('ran') end})}", &o).isEmpty() && o.headers.isEmpty());
+
+    // body: a string as it is, a table as JSON
+    CHECK(parseBody(L, "'a\\0b \\xff'", &o).isEmpty() && o.body == QByteArray("a\0b \xff", 5) && o.bodyType.startsWith("text/plain"));
+    CHECK(parseBody(L, "''", &o).isEmpty() && o.body.isEmpty() && !o.bodyType.isEmpty());
+    CHECK(parseBody(L, "{text = 'J\u00f6rg \"x\"', n = 5, list = {1, 2}}", &o).isEmpty());
+    CHECK(o.bodyType == "application/json" && o.body == QByteArray("{\"list\":[1,2],\"n\":5,\"text\":\"J\xc3\xb6rg \\\"x\\\"\"}"));
+    CHECK(parseBody(L, "{}", &o).isEmpty() && o.body == "{}");
+    CHECK(parseBody(L, "{a = jsonapi.null, b = jsonapi.array()}", &o).isEmpty() && o.body == "{\"a\":null,\"b\":[]}");
+    CHECK(parseBody(L, "nil").contains("body must be a string"));
+    CHECK(parseBody(L, "true").contains("body must be a string"));
+    CHECK(parseBody(L, "{f = print}").startsWith("body: "));
+    CHECK(parseBody(L, "(function() local t = {} t.t = t return t end)()").contains("nesting"));
+    CHECK(parseBody(L, "string.rep('a', 8 * 1024 * 1024)").isEmpty());
+    CHECK(parseBody(L, "string.rep('a', 8 * 1024 * 1024 + 1)").contains("longer than 8 MiB"));
+
+    // request table
+    CHECK(parseRequest(L, "{url = 'https://a.b/'}", &o).isEmpty() && o.method == "GET" && o.url == "https://a.b/" && o.bodyType.isEmpty());
+    CHECK(parseRequest(L, "{url = 'x', method = 'patch', headers = {['X-A'] = 1}, body = {a = 1}}", &o).isEmpty());
+    CHECK(o.method == "PATCH" && header(o, "X-A") == "1" && o.body == "{\"a\":1}" && !o.followsRedirects());
+    CHECK(parseRequest(L, "{url = 'x', method = 'DELETE'}", &o).isEmpty() && o.bodyType.isEmpty());
+    for(const char* method : {"CONNECT", "TRACE", "GET / HTTP/1.1\\r\\nX:", ""})
+        CHECK(parseRequest(L, (QByteArray("{url = 'x', method = '") + method + "'}").constData()).contains("method must be"));
+    CHECK(parseRequest(L, "{url = 'x', body = 'b'}").contains("have no body"));
+    CHECK(parseRequest(L, "{url = 'x', method = 'HEAD', body = ''}").contains("have no body"));
+    CHECK(parseRequest(L, "{method = 'GET'}").contains("url is missing"));
+    CHECK(parseRequest(L, "{url = 5}").contains("url must be a string"));
+    CHECK(parseRequest(L, "{url = 'x', method = true}").contains("method must be a string"));
+    CHECK(parseRequest(L, "{url = 'x', timeout = 5}").contains("unknown option (known: url, method, headers, body)"));
+    CHECK(parseRequest(L, "{'https://a.b/'}").contains("unknown option"));
+    CHECK(parseRequest(L, "{url = 'x', headers = {Host = 'y'}}").contains("cannot be set"));
+    CHECK(parseRequest(L, "'https://a.b/'").contains("table expected"));
+
+    // URLs: https only
+    CHECK(urlError("https://example.org/a?b=c").isEmpty());
+    for(const char* url : {"http://example.org/", "http://127.0.0.1:9092/", "file:///etc/passwd", "https://user:pw@example.org/",
+                           "https://", "example.org", "", "https://exa mple.org/"})
+        check(urlError(url).contains("expects an https:// URL"), url, __LINE__);
+
+    {   // what arrives at the server; every status is a complete answer
+        QByteArray seen;
+        Server server([&seen](const QByteArray& request) {
+            seen = request;
+            if(request.startsWith("POST /bad")) return reply("400 Bad Request", "{\"description\":\"why\"}", "X-Reason: because\r\n");
+            if(request.startsWith("POST /auth")) return reply("401 Unauthorized", "no", "WWW-Authenticate: Basic realm=\"x\"\r\n");
+            if(request.startsWith("DELETE")) return QByteArray("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+            if(request.startsWith("HEAD")) return QByteArray("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 1000\r\n\r\n");
+            if(request.startsWith("GET /short")) return QByteArray("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nshort");
+            if(request.startsWith("GET /broken")) return QByteArray("HTTP/1.1 500 Oops\r\nContent-Length: 1000\r\n\r\nshort");
+            return reply("200 OK", "fine");
+        });
+        for(const char* method : {"POST", "PUT", "PATCH"})
+        {
+            LuaHttpOptions options;
+            options.method = method;
+            options.url = server.url("/x?y=1");
+            options.body = "{\"a\":1}";
+            options.bodyType = "application/json";
+            options.headers.append(qMakePair(QByteArray("Authorization"), QByteArray("Bearer t")));
+            const LuaHttpResponse r = send(options);
+            check(r.error.isEmpty() && r.complete && r.status == 200 && r.body == "fine", method, __LINE__);
+            check(seen.startsWith(QByteArray(method) + " /x?y=1 HTTP/1.1\r\n") && seen.endsWith("\r\n\r\n{\"a\":1}"), method, __LINE__);
+            check(seen.toLower().contains("content-type: application/json\r\n"), method, __LINE__);
+            check(seen.toLower().contains("authorization: bearer t\r\n"), method, __LINE__);
+            options.headers.append(qMakePair(QByteArray("content-type"), QByteArray("text/csv"))); // the script's own type wins
+            send(options);
+            check(seen.toLower().contains("content-type: text/csv\r\n") && !seen.contains("application/json"), method, __LINE__);
+        }
+        LuaHttpOptions options;
+        options.method = "POST";
+        options.url = server.url("/bad");
+        LuaHttpResponse r = send(options);
+        CHECK(r.complete && r.status == 400 && r.body == "{\"description\":\"why\"}" && r.error.contains("HTTP 400"));
+        CHECK(header(r, "x-reason") == "because");
+        options.url = server.url("/auth");
+        r = send(options);
+        CHECK(r.complete && r.status == 401 && r.body == "no");
+        options.method = "DELETE";
+        r = send(options);
+        CHECK(r.complete && r.error.isEmpty() && r.status == 204 && r.body.isEmpty());
+        options.method = "HEAD";
+        r = send(options);
+        CHECK(r.complete && r.error.isEmpty() && r.status == 200 && r.body.isEmpty());
+        CHECK(seen.startsWith("HEAD /auth"));
+        options.method = "GET";
+        options.url = server.url("/short"); // cut off: not complete
+        r = send(options);
+        CHECK(!r.complete && !r.error.isEmpty());
+        options.url = server.url("/broken");
+        r = send(options);
+        CHECK(!r.complete && !r.error.isEmpty());
+    }
+    {   // redirects: a body never goes on to another place, GET follows
+        Server target([](const QByteArray&) { return reply("200 OK", "target"); });
+        const QByteArray location = "Location: " + target.url("/t") + "\r\n";
+        Server server([&location](const QByteArray& request) {
+            return reply(request.contains("/307") ? "307 Temporary Redirect" : "302 Found", "moved", location);
+        });
+        for(const char* method : {"POST", "PUT", "PATCH", "DELETE"})
+            for(const char* path : {"/302", "/307"})
+            {
+                LuaHttpOptions options;
+                options.method = method;
+                options.url = server.url(path);
+                options.body = "private";
+                options.bodyType = "text/plain";
+                const LuaHttpResponse r = send(options);
+                check(r.complete && r.status / 100 == 3 && !r.error.isEmpty() && header(r, "location") == target.url("/t"), method, __LINE__);
+            }
+        CHECK(target.requests == 0);
+        LuaHttpOptions options;
+        options.url = server.url("/302");
+        LuaHttpResponse r = send(options);
+        CHECK(r.complete && r.status == 200 && r.body == "target" && target.requests == 1);
+        options.sameOriginRedirects = true; // credentials among the headers
+        r = send(options);
+        CHECK(!r.complete && !r.error.isEmpty() && target.requests == 1);
+    }
+    {   // nobody listens
+        QByteArray url;
+        { Server gone([](const QByteArray&) { return QByteArray(); }); url = gone.url("/"); }
+        LuaHttpOptions options;
+        options.url = url;
+        const LuaHttpResponse r = send(options);
+        CHECK(!r.complete && r.status == 0 && r.error.contains("connection failed"));
+    }
 
     lua_close(L);
     std::printf("%d checks, %d failed\n", checks, failures);
