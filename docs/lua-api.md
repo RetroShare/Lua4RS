@@ -101,7 +101,7 @@ Namespaces: [`rs`](#rs), [`peers`](#peers), [`config`](#config), [`disc`](#disc)
 
 | Function | Access | Description |
 |---|---|---|
-| `chat.sendChat("CHAT_ID", "message")` | write | send a chat message (ChatId, msg) |
+| `chat.sendChat("CHAT_ID", "message")` | write | sends a chat message. Returns true if it was handed to RetroShare (no proof of delivery); false for an offline friend, who gets it later; false and a reason if the chat id is a peer but not a friend |
 | `chat.getLobbies()` | read | returns the joined lobbies: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, friends, identity (own, used there), autoSubscribe, participants (number) and lastActivity; names and topics chosen by other people |
 | `chat.getLobby("LOBBY_CHAT_ID")` | read | returns one joined lobby as in getLobbies plus members (id, lastSeen), nil if not joined; takes the chat id or the lobby id of the lobby events |
 | `chat.getNearbyLobbies()` | read | returns the public lobbies friends know of: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, friends, participants (number), lastReport and joined |

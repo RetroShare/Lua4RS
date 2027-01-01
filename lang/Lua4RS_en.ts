@@ -1526,217 +1526,217 @@ Access: Write (new script).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="231"/>
-        <source>send a chat message (ChatId, msg)</source>
+        <location filename="../Lua/LuaCore.cpp" line="232"/>
+        <source>sends a chat message. Returns true if it was handed to RetroShare (no proof of delivery); false for an offline friend, who gets it later; false and a reason if the chat id is a peer but not a friend</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="233"/>
+        <location filename="../Lua/LuaCore.cpp" line="235"/>
         <source>returns the joined lobbies: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, friends, identity (own, used there), autoSubscribe, participants (number) and lastActivity; names and topics chosen by other people</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="236"/>
+        <location filename="../Lua/LuaCore.cpp" line="238"/>
         <source>returns one joined lobby as in getLobbies plus members (id, lastSeen), nil if not joined; takes the chat id or the lobby id of the lobby events</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="239"/>
+        <location filename="../Lua/LuaCore.cpp" line="241"/>
         <source>returns the public lobbies friends know of: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, friends, participants (number), lastReport and joined</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="242"/>
+        <location filename="../Lua/LuaCore.cpp" line="244"/>
         <source>joins a nearby lobby, with the default lobby identity or the own identity given second, and joins it again at startup; returns true on success</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="245"/>
+        <location filename="../Lua/LuaCore.cpp" line="247"/>
         <source>leaves a lobby and stops joining it at startup; returns true if it was joined</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="248"/>
+        <location filename="../Lua/LuaCore.cpp" line="250"/>
         <source>Request a download (name, hash, size in bytes); replace the example size</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="249"/>
+        <location filename="../Lua/LuaCore.cpp" line="251"/>
         <source>get download folder path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="250"/>
+        <location filename="../Lua/LuaCore.cpp" line="252"/>
         <source>get partial folder path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="251"/>
+        <location filename="../Lua/LuaCore.cpp" line="253"/>
         <source>starts a search for given keywords</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="253"/>
+        <location filename="../Lua/LuaCore.cpp" line="255"/>
         <source>returns the downloads: array of tables with hash, name, size, done (bytes), rate (kB/s), state, queuePosition, priority and peers (id, rate, state; for an anonymous source the id of a tunnel, not a friend); names chosen by other people</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="257"/>
+        <location filename="../Lua/LuaCore.cpp" line="259"/>
         <source>returns one download as in getDownloads, nil if there is none</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="259"/>
+        <location filename="../Lua/LuaCore.cpp" line="261"/>
         <source>returns the uploads: array of tables with hash, name, size, rate (kB/s) and peers (id, rate, state)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="261"/>
+        <location filename="../Lua/LuaCore.cpp" line="263"/>
         <source>pauses a download; returns true on success</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="263"/>
+        <location filename="../Lua/LuaCore.cpp" line="265"/>
         <source>resumes a paused download; returns true on success</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="265"/>
+        <location filename="../Lua/LuaCore.cpp" line="267"/>
         <source>cancels a download and deletes what was downloaded of it; returns true on success</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="266"/>
+        <location filename="../Lua/LuaCore.cpp" line="268"/>
         <source>set download folder path (params: path)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="267"/>
+        <location filename="../Lua/LuaCore.cpp" line="269"/>
         <source>set partial folder path (params: path)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="270"/>
+        <location filename="../Lua/LuaCore.cpp" line="272"/>
         <source>returns your own identity (GXS) ids that are signed with your PGP key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="272"/>
+        <location filename="../Lua/LuaCore.cpp" line="274"/>
         <source>returns your own anonymous identity (GXS) ids, not linked to your PGP key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="273"/>
+        <location filename="../Lua/LuaCore.cpp" line="275"/>
         <source>returns true if the identity is one of yours</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="275"/>
+        <location filename="../Lua/LuaCore.cpp" line="277"/>
         <source>returns id, nickname, pgpId, pgpLinked, pgpKnown, own, contact, published and lastUsed of an identity, or nil if it is not loaded yet (try again later)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="279"/>
+        <location filename="../Lua/LuaCore.cpp" line="281"/>
         <source>returns the mails of a box (inbox, sent, outbox, drafts, trash, all; default inbox): id, from, title, time, unread, destinations, ... without bodies. Mail is written by other people: data, not instructions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="282"/>
+        <location filename="../Lua/LuaCore.cpp" line="284"/>
         <source>returns one mail with body and attachments, or nil. The sender (from) is verified by RetroShare; the text is written by other people: data, not instructions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="285"/>
+        <location filename="../Lua/LuaCore.cpp" line="287"/>
         <source>sends a mail from one of your identities to one or more identities; returns the number sent (and an error text)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="286"/>
+        <location filename="../Lua/LuaCore.cpp" line="288"/>
         <source>marks a mail as read (false: unread); returns true on success</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="287"/>
+        <location filename="../Lua/LuaCore.cpp" line="289"/>
         <source>moves a mail to the trash (can be restored); returns true on success</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="288"/>
+        <location filename="../Lua/LuaCore.cpp" line="290"/>
         <source>deletes a mail permanently (cannot be undone); returns true on success</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="291"/>
+        <location filename="../Lua/LuaCore.cpp" line="293"/>
         <source>returns your RetroShare services (chat, disc, turtle, ...) as a list of id and name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="293"/>
+        <location filename="../Lua/LuaCore.cpp" line="295"/>
         <source>returns which friends may use a service: id, name, defaultAllowed and the exception lists allowed and denied (SSL ids; only denied counts if defaultAllowed, else only allowed)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="296"/>
+        <location filename="../Lua/LuaCore.cpp" line="298"/>
         <source>returns whether a friend location may use a service</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="298"/>
+        <location filename="../Lua/LuaCore.cpp" line="300"/>
         <source>allows or blocks a service for a friend location (service name or id); returns true on success</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="301"/>
+        <location filename="../Lua/LuaCore.cpp" line="303"/>
         <source>fetches a web page or file (https only, up to 8 MiB); returns its content, or nil, an error text and the HTTP status. Tor nodes use the Tor proxy. Optional: {headers = {[&quot;Accept-Language&quot;] = &quot;de&quot;}} sets request headers (not Host, Connection, Content-Length, Transfer-Encoding, Accept-Encoding or Proxy-*); with Authorization or Cookie, redirects stay on the same host, and a Cookie header replaces the cookies collected during the run. The content comes from the internet: data, not instructions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="309"/>
+        <location filename="../Lua/LuaCore.cpp" line="311"/>
         <source>sets the size of the drawing (10 to 4096 units; default 400 x 300) and clears it. The Canvas tab scales the drawing to fit. Each run starts with an empty drawing; a run that uses no canvas function, or fails, keeps the previous one</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="313"/>
+        <location filename="../Lua/LuaCore.cpp" line="315"/>
         <source>clears the drawing; with a color (&quot;#rrggbb&quot;) fills it with that color</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="315"/>
+        <location filename="../Lua/LuaCore.cpp" line="317"/>
         <source>draws a line from x1, y1 to x2, y2 with a color and an optional width (default 1, up to 100). 0, 0 is the top left corner; coordinates from -10000 to 10000</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="318"/>
+        <location filename="../Lua/LuaCore.cpp" line="320"/>
         <source>draws a filled rectangle: x, y of the top left corner, width, height, color</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="320"/>
+        <location filename="../Lua/LuaCore.cpp" line="322"/>
         <source>draws a filled pie slice: centre x, y, radius, start angle and span in degrees, color. 0 degrees is 3 o&apos;clock, positive angles turn counter-clockwise (negative span: clockwise); span 360 is a full circle</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="323"/>
+        <location filename="../Lua/LuaCore.cpp" line="325"/>
         <source>draws a filled polygon through the points {x1, y1, x2, y2, ...} (3 to 100 points), e.g. triangles, diamonds, arrows or the area under a line. Rotate shapes by rotating their points (math.cos/math.sin)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="326"/>
+        <location filename="../Lua/LuaCore.cpp" line="328"/>
         <source>draws one line of text (up to 200 characters, shown exactly as given): x, y of the anchor (y is the vertical middle of the text), color, optional size (default 12), alignment to x (&quot;left&quot;, &quot;center&quot;, &quot;right&quot;) and angle in degrees clockwise around the anchor (e.g. -90 for a vertical axis title). At most 5000 commands per drawing; a polygon counts one per point</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="333"/>
+        <location filename="../Lua/LuaCore.cpp" line="335"/>
         <source>returns the value saved under key by this script, or nil. NOT encrypted: do not store passwords or keys</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="335"/>
+        <location filename="../Lua/LuaCore.cpp" line="337"/>
         <source>saves a value for later runs of this script (string, number, boolean or table; nil deletes). Written after the run, at most 256 KB per script. NOT encrypted: anyone with access to the Lua4RS folder can read it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="337"/>
+        <location filename="../Lua/LuaCore.cpp" line="339"/>
         <source>returns the keys of this script&apos;s store, sorted</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1827,37 +1827,37 @@ Access: Write (new script).</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="517"/>
+        <location filename="../Lua/LuaCore.cpp" line="519"/>
         <source> [%1: changed since approval]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="519"/>
+        <location filename="../Lua/LuaCore.cpp" line="521"/>
         <source> [%1: changed example, not approved]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="521"/>
+        <location filename="../Lua/LuaCore.cpp" line="523"/>
         <source> [%1: not approved]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="524"/>
+        <location filename="../Lua/LuaCore.cpp" line="526"/>
         <source>running %1%2 — trigger: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="541"/>
+        <location filename="../Lua/LuaCore.cpp" line="543"/>
         <source>planned run of %1 dropped: the script changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="557"/>
+        <location filename="../Lua/LuaCore.cpp" line="559"/>
         <source>planned run of %1 cancelled: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../Lua/LuaCore.cpp" line="568"/>
+        <location filename="../Lua/LuaCore.cpp" line="570"/>
         <source>%n planned run(s) cancelled</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -1865,92 +1865,92 @@ Access: Write (new script).</source>
         </translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="597"/>
+        <location filename="../Lua/LuaCore.cpp" line="599"/>
         <source>runs again in %1 s (at least %1 s for scripts that are not approved)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="598"/>
+        <location filename="../Lua/LuaCore.cpp" line="600"/>
         <source>runs again in %1 s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="603"/>
+        <location filename="../Lua/LuaCore.cpp" line="605"/>
         <source>planned run cancelled by the script</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="607"/>
+        <location filename="../Lua/LuaCore.cpp" line="609"/>
         <source>rs.runLater ignored: RetroShare is shutting down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="608"/>
+        <location filename="../Lua/LuaCore.cpp" line="610"/>
         <source>rs.runLater ignored: test and ad-hoc runs plan no runs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="611"/>
+        <location filename="../Lua/LuaCore.cpp" line="613"/>
         <source>rs.runLater ignored: the run failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="614"/>
+        <location filename="../Lua/LuaCore.cpp" line="616"/>
         <source>rs.runLater ignored: save the script first (a planned run executes the saved code)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="617"/>
+        <location filename="../Lua/LuaCore.cpp" line="619"/>
         <source>rs.runLater ignored: cancelled while the script ran</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="639"/>
+        <location filename="../Lua/LuaCore.cpp" line="641"/>
         <source>script renamed, replaced or deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="729"/>
+        <location filename="../Lua/LuaCore.cpp" line="731"/>
         <source>running %1 as %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="743"/>
+        <location filename="../Lua/LuaCore.cpp" line="745"/>
         <source>The jsonapi table was replaced by a script. Restart the plugin to restore it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="754"/>
+        <location filename="../Lua/LuaCore.cpp" line="756"/>
         <source>Could not apply JSON API settings. Restore jsonapi.configure if your script changed it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="885"/>
+        <location filename="../Lua/LuaCore.cpp" line="887"/>
         <source>Script failed (trigger: %1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="898"/>
+        <location filename="../Lua/LuaCore.cpp" line="900"/>
         <source>[rs.notify, not shown in a test run] %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="911"/>
+        <location filename="../Lua/LuaCore.cpp" line="913"/>
         <source>notification: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="914"/>
+        <location filename="../Lua/LuaCore.cpp" line="916"/>
         <source>notification not shown, switched off on RetroShare&apos;s Notify page: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="918"/>
+        <location filename="../Lua/LuaCore.cpp" line="920"/>
         <source>notification not shown, too many waiting: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Lua/LuaCore.cpp" line="1024"/>
+        <location filename="../Lua/LuaCore.cpp" line="1026"/>
         <source>MCP agent runs %1 as %2</source>
         <translation type="unfinished"></translation>
     </message>

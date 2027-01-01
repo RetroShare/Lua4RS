@@ -228,7 +228,9 @@ const std::vector<LuaBinding> kBindings = {
     { "disc", "getPeerVersion(\"SSL_ID\")",    R, disc_getPeerVersion,      QT_TRANSLATE_NOOP("LuaBindings", "gets RS version from a given peer") },
     { "disc", "getWaitingDiscCount()",         R, disc_getWaitingDiscCount, QT_TRANSLATE_NOOP("LuaBindings", "gets current pending discovery packets (down and up)") },
 
-    { "chat", "sendChat(\"CHAT_ID\", \"message\")", W, chat_sendChat, QT_TRANSLATE_NOOP("LuaBindings", "send a chat message (ChatId, msg)") },
+    { "chat", "sendChat(\"CHAT_ID\", \"message\")", W, chat_sendChat,
+      QT_TRANSLATE_NOOP("LuaBindings", "sends a chat message. Returns true if it was handed to RetroShare (no proof of delivery); false for an "
+          "offline friend, who gets it later; false and a reason if the chat id is a peer but not a friend") },
     { "chat", "getLobbies()",                   R, chat_getLobbies,
       QT_TRANSLATE_NOOP("LuaBindings", "returns the joined lobbies: array of tables with chatId, lobbyId, name, topic, public, pgpSigned, "
           "friends, identity (own, used there), autoSubscribe, participants (number) and lastActivity; names and topics chosen by other people") },

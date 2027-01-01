@@ -1,4 +1,5 @@
 #include <retroshare/rschats.h>
+#include <retroshare/rspeers.h>
 
 #include <algorithm>
 
@@ -13,19 +14,35 @@ extern "C" {
 #include <lauxlib.h>
 }
 
+namespace {
+// Sends text to a chat; if it returns false with a reason, nothing was sent.
+// RetroShare takes every unknown peer id for an offline friend and would keep
+// the message in its queue for good.
+bool sendToChat(const char* chatId, const std::string& text, const char*& reason)
+{
+    const ChatId id = ChatId(std::string(chatId));
+    if(id.isPeerId() && !rsPeers->isFriend(id.toPeerId()))
+    {
+        reason = "not the chat id of a friend";
+        return false;
+    }
+    return rsChats->sendChat(id, text);
+}
+}
+
 extern "C" {
+    // chat.sendChat(chatId, text) -> true; false; false and why if it was refused
     int chat_sendChat(lua_State* L)
     {
         // Check all arguments before creating C++ objects (Lua errors skip destructors).
         const char* chatId = luaL_checkstring(L, 1);
         const char* text = luaL_checkstring(L, 2);
-        bool ok;
-        {
-            const ChatId id = ChatId(std::string(chatId));
-            ok = rsChats->sendChat(id, std::string(text));
-        }
+        const char* reason = nullptr;
+        const bool ok = sendToChat(chatId, text, reason);
         lua_pushboolean(L, ok);
-        return 1;
+        if(!reason) return 1;
+        lua_pushstring(L, reason);
+        return 2;
     }
 }
 
