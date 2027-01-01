@@ -26,7 +26,7 @@ struct LuaHttpOptions
     QByteArray body;
     QByteArray bodyType;       // Content-Type unless the script sets one; empty: no body given
     QByteArray secret;         // name of the secret to put in for {{secret}}; empty: none
-    // Authorization, Cookie or a secret: redirects must stay on the same origin, else
+    // Cookie, a header for credentials (Authorization, ...Key, ...Token) or a secret: redirects must stay on the same origin, else
     // Qt would send them on to another host.
     bool sameOriginRedirects = false;
 

@@ -183,6 +183,8 @@ int main(int argc, char** argv)
 
     // credentials: redirects only to the same origin
     CHECK(parse(L, "{headers = {Authorization = 'Bearer abc'}}", &o).isEmpty() && o.sameOriginRedirects);
+    for(const char* name : {"X-Gotify-Key", "private-token"})
+        check(parse(L, (QByteArray("{headers = {['") + name + "'] = 'x'}}").constData(), &o).isEmpty() && o.sameOriginRedirects, name, __LINE__);
     CHECK(parse(L, "{headers = {cookie = 'a=1'}}", &o).isEmpty() && o.sameOriginRedirects);
 
     // header injection and invalid names

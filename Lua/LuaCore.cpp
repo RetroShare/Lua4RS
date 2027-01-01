@@ -308,7 +308,7 @@ const std::vector<LuaBinding> kBindings = {
     { "http", "get(\"https://example.org\")", W, http_get,
       QT_TRANSLATE_NOOP("LuaBindings", "fetches a web page or file (https only, up to 8 MiB); returns its content, or nil, an error text and the HTTP status. "
           "Tor nodes use the Tor proxy. Optional: {headers = {[\"Accept-Language\"] = \"de\"}} sets request headers (not Host, Connection, "
-          "Content-Length, Transfer-Encoding, Accept-Encoding or Proxy-*); with Authorization or Cookie, redirects stay on the same host, "
+          "Content-Length, Transfer-Encoding, Accept-Encoding or Proxy-*); with Authorization, Cookie or a header ending with Key or Token, redirects stay on the same host, "
           "and a Cookie header replaces the cookies collected during the run. "
           "Tokens: {secret = \"ntfy\", headers = {Authorization = \"Bearer {{secret}}\"}} puts in the secret the user stored under "
           "this name (settings page Lua4RS). {{secret}} works once per request, in the header Authorization or one ending with Key or "

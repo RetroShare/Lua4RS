@@ -35,6 +35,13 @@ bool reservedName(const QByteArray& lower)
     return lower.startsWith("proxy-");
 }
 
+// Headers made for credentials: services do not show their content to others.
+bool credentialHeader(const QByteArray& name)
+{
+    const QByteArray lower = name.toLower();
+    return lower == "authorization" || lower.endsWith("key") || lower.endsWith("token");
+}
+
 // For error texts: the name itself if it is printable, else nothing.
 QString quoted(const QByteArray& name)
 {
@@ -100,7 +107,7 @@ bool readHeaders(lua_State* L, int table, LuaHttpOptions& options, QString& erro
         if(!error.isEmpty()) { lua_pop(L, 1); return false; }
 
         seen.append(lower);
-        if(lower == "authorization" || lower == "cookie") options.sameOriginRedirects = true;
+        if(credentialHeader(lower) || lower == "cookie") options.sameOriginRedirects = true;
         options.headers.append({name, value.trimmed()});
     }
     return true;
@@ -162,13 +169,6 @@ bool secretField(lua_State* L, LuaHttpOptions& options, QString& error)
     if(options.secret.isEmpty()) error = "secret must not be empty";
     options.sameOriginRedirects = true;
     return error.isEmpty();
-}
-
-// Headers made for credentials: services do not show their content to others.
-bool credentialHeader(const QByteArray& name)
-{
-    const QByteArray lower = name.toLower();
-    return lower == "authorization" || lower.endsWith("key") || lower.endsWith("token");
 }
 
 // Unreserved characters and ":" mean the same in every part of a path.

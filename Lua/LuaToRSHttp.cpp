@@ -73,7 +73,7 @@ LuaHttpResponse httpSend(LuaHttpOptions options, const QString& label)
     {
         if(!options.followsRedirects()) response.error += "; redirects are only followed for GET and HEAD";
         else if(options.sameOriginRedirects)
-            response.error += "; with a secret or an Authorization or Cookie header, redirects to another host are not followed";
+            response.error += "; with a secret or a header for credentials (Authorization, Cookie, ...Key, ...Token), redirects to another host are not followed";
     }
     if(!options.secret.isEmpty()) luaHttpRedact(response, secret);
     return response;
