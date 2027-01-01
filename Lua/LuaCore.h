@@ -28,6 +28,7 @@
 #include "LuaTrust.h"
 #include "LuaTrustStore.h"
 #include "mcp/McpSettings.h"
+#include "LuaSecrets.h"
 
 extern "C" {
 #include <lua.h>
@@ -92,6 +93,7 @@ public:
     LuaTrustStore& trustStore() { return _trust; }
     McpSettings& mcpSettings() { return _mcpSettings; }
     LuaStore& store() { return _store; }
+    LuaSecrets& secrets() { return _secrets; }
     // Runs scripts planned for themselves with rs.runLater.
     const LuaLater& later() const { return _later; }
     // Toasters of rs.notify and of failed automatic runs.
@@ -169,6 +171,7 @@ private:
     std::map<QString, bool> _lastRunFailed; // Lua worker only, automatic runs
     LuaStore::Mode _storeMode = LuaStore::Mode::Normal; // next run, Lua worker only
     McpSettings _mcpSettings;
+    LuaSecrets _secrets;
     QStringList _writeFunctions;
     QStringList _sensitiveFunctions;
     std::mutex _forgetMutex;

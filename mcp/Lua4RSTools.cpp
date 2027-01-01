@@ -18,6 +18,7 @@
 #include "Lua/LuaEvent.h"
 #include "Lua/LuaEventCatalog.h"
 #include "Lua/LuaList.h"
+#include "Lua/LuaSecrets.h"
 #include "Lua/LuaTrust.h"
 #include "Lua/LuaTrustStore.h"
 #include "gui/CanvasWidget.h"
@@ -182,6 +183,25 @@ void addEnvironmentTools(McpProtocol& p, LuaCore* core)
         });
     };
     p.addTool(env);
+
+    // Listing only: a secret set by the agent would change what an approved
+    // script does (another account) without a change of its code.
+    McpTool secrets;
+    secrets.name = "list_secrets";
+    secrets.title = "List secrets";
+    secrets.description = "Names and hosts of the tokens the user stored for http.get, http.post and http.request "
+                          "(option secret, see describe_function http.get). The values cannot be read. If one is missing, "
+                          "ask the user to add it in RetroShare's settings, page Lua4RS, and tell them the name and host "
+                          "the script expects. Never ask for the value and never write tokens into scripts.";
+    secrets.inputSchema = schema();
+    secrets.call = [core](const QJsonObject&) {
+        QJsonArray list;
+        for(const LuaSecrets::Info& info : core->secrets().list())
+            list.append(QJsonObject{ { "name", info.name }, { "host", info.host },
+                                     { "set_at", info.setAt.toString(Qt::ISODate) } });
+        return McpResult::ok(QJsonObject{ { "secrets", list } });
+    };
+    p.addTool(secrets);
 }
 
 void addFunctionTools(McpProtocol& p, LuaCore* core)

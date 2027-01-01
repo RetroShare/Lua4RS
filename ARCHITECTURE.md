@@ -87,6 +87,7 @@ Where access is enforced
 | Binding check | `LuaSandbox::pushGuardedFunction` | Every native binding is wrapped. Before the call, its tag (`read`/`write`/`sensitive`) is checked against `LuaExecutionGuard::currentTrust()`. |
 | Approval | `Lua/LuaTrustStore.*` | A script gets a level above `sandbox-readonly` only if the SHA-256 of its current code matches the approved hash. Approvals live in `p3Lua4RS`'s p3Config (signed and encrypted by RetroShare), so editing files on disk cannot create one. Only the GUI calls `approve`. |
 | Agent runs | `Lua4RSTools` (`run_script`) | Ad-hoc code and runs with simulated `args` always run `sandbox-readonly`. Ad-hoc code gets an empty throwaway store; simulated runs drop their store changes. |
+| Secrets of `http.*` | `Lua/LuaSecrets.*`, `luaHttpApplySecret` | The value never enters Lua. Bound to one host and port, put in only at places meant for credentials, redirects only to the same origin. Set in the GUI only: approvals cover code, so an agent must not exchange the account behind it. |
 | MCP endpoint | `mcp/McpHttp.*` | Origin check (local origins only, no CORS), then the endpoint's own Bearer token, then the JSON-RPC method. The token is not a JSON API token. |
 
 `jsonapi.call` reaches the whole JSON API. That is why it is only available

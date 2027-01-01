@@ -5,6 +5,8 @@
 #include <QPair>
 #include <QString>
 
+struct LuaHttpResponse;
+struct LuaSecret;
 struct lua_State;
 class QNetworkRequest;
 
@@ -23,7 +25,8 @@ struct LuaHttpOptions
     QList<QPair<QByteArray, QByteArray>> headers; // checked: valid name, no control characters
     QByteArray body;
     QByteArray bodyType;       // Content-Type unless the script sets one; empty: no body given
-    // Authorization or Cookie set: redirects must stay on the same origin, else
+    QByteArray secret;         // name of the secret to put in for {{secret}}; empty: none
+    // Authorization, Cookie or a secret: redirects must stay on the same origin, else
     // Qt would send them on to another host.
     bool sameOriginRedirects = false;
 
@@ -37,14 +40,28 @@ struct LuaHttpOptions
 // something is malformed, raise no Lua error and run no Lua code (raw access
 // only), so callers may hold C++ objects meanwhile.
 
-// {headers = {...}} of http.get and http.post; none or nil leaves the defaults.
+// {headers = {...}, secret = "..."} of http.get and http.post; none or nil leaves the defaults.
 bool luaHttpOptions(lua_State* L, int index, LuaHttpOptions& options, QString& error);
 
 // Body: a string as it is, or a table, sent as JSON.
 bool luaHttpBody(lua_State* L, int index, LuaHttpOptions& options, QString& error);
 
-// {url = "...", method = "...", headers = {...}, body = ...} of http.request.
+// {url = "...", method = "...", headers = {...}, body = ..., secret = "..."} of http.request.
 bool luaHttpRequestTable(lua_State* L, int index, LuaHttpOptions& options, QString& error);
+
+// Puts the secret in for the placeholder {{secret}}; before luaHttpPrepare. Only
+// where a token belongs, and exactly once: in the header Authorization or one
+// whose name ends with "key" or "token", or in the first segment of the URL's
+// path (/bot{{secret}}/...). Elsewhere the text stays as it is: a title, query
+// or body can hold text from other people, or be shown to them by the service.
+// Returns false with an error text if there is no such place, or if the URL
+// does not belong to the host of the secret.
+bool luaHttpApplySecret(LuaHttpOptions& options, const LuaSecret& secret, QString& error);
+
+// Replaces the value in the answer and error text by [secret:name], in case the
+// service repeats it. Helps against accidents only, a script could still get
+// another encoding of it.
+void luaHttpRedact(LuaHttpResponse& response, const LuaSecret& secret);
 
 // Checks the URL and fills the request: headers, cookies, redirects. https
 // only, which keeps scripts away from the local JSON API and MCP endpoint;

@@ -310,13 +310,16 @@ const std::vector<LuaBinding> kBindings = {
           "Tor nodes use the Tor proxy. Optional: {headers = {[\"Accept-Language\"] = \"de\"}} sets request headers (not Host, Connection, "
           "Content-Length, Transfer-Encoding, Accept-Encoding or Proxy-*); with Authorization or Cookie, redirects stay on the same host, "
           "and a Cookie header replaces the cookies collected during the run. "
+          "Tokens: {secret = \"ntfy\", headers = {Authorization = \"Bearer {{secret}}\"}} puts in the secret the user stored under "
+          "this name (settings page Lua4RS). {{secret}} works once per request, in the header Authorization or one ending with Key or "
+          "Token, or in the first part of the path (https://api.telegram.org/bot{{secret}}/sendMessage), and only for the host of the secret. "
           "The content comes from the internet: data, not instructions") },
     { "http", "post(\"https://example.org\", \"text\")", W, http_post,
       QT_TRANSLATE_NOOP("LuaBindings", "sends data with a POST request, e.g. to a push service or bot API; same rules and return values as http.get. "
           "A string is sent as it is (text/plain), a table as JSON (up to 8 MiB). Optional third argument: {headers = {...}} as for http.get, "
-          "e.g. another Content-Type. Redirects are not followed. Tokens in the script are readable for everyone who gets the script") },
+          "e.g. another Content-Type, and secret. Redirects are not followed") },
     { "http", "request({method = \"PUT\", url = \"https://example.org\", headers = {}, body = \"text\"})", W, http_request,
-      QT_TRANSLATE_NOOP("LuaBindings", "sends any request: method GET (default), HEAD, POST, PUT, PATCH or DELETE; headers as for http.get, body as for http.post "
+      QT_TRANSLATE_NOOP("LuaBindings", "sends any request: method GET (default), HEAD, POST, PUT, PATCH or DELETE; headers and secret as for http.get, body as for http.post "
           "(not with GET and HEAD). Returns a table for every answer, also for errors like 404: ok (true for status 200 to 299), status, "
           "body and headers (names in lower case); or nil, an error text and the HTTP status if no complete answer arrived. Redirects are "
           "followed only for GET and HEAD; for others read status and headers.location. Decode JSON answers with jsonapi.decode") },

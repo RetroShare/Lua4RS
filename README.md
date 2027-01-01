@@ -210,6 +210,7 @@ but not its users:
 | `list_events` | Events scripts can react to and the fields of `args` |
 | `list_scripts`, `read_script` | Scripts with access level, approval state, triggers, hash |
 | `read_store` | What a script saved with `store.set` |
+| `list_secrets` | Names and hosts of stored tokens, never the values |
 | `write_script`, `edit_script` | Create/replace a script, or replace one exact piece of text |
 | `delete_script` | Delete a script that was never approved |
 | `run_script` | Run a saved script or ad-hoc code once, returns its output |
@@ -234,6 +235,37 @@ but not its users:
 The protocol is MCP Streamable HTTP with JSON responses only (no SSE, no
 sessions). The JSON API has a single worker, so a long `run_script` (up to the
 5 s limit) blocks other JSON API requests meanwhile.
+
+
+Secrets for web services
+------------------------
+
+Tokens for push services or bots do not belong into a script: it is shared,
+stored as plain text and readable for agents. Store them in RetroShare's
+*Settings → Lua4RS*, group **Secrets** (name, host, value), and use the name:
+
+```lua
+http.post("https://ntfy.sh/my-topic", "Hello",
+          { secret = "ntfy", headers = { Authorization = "Bearer {{secret}}" } })
+
+http.request{ method = "POST", url = "https://api.telegram.org/bot{{secret}}/sendMessage",
+              secret = "telegram", body = { chat_id = 1, text = "Hello" } }
+```
+
+* Scripts need write access. They never see the value; it is put in when the
+  request is sent, and only for the host (and port) stored with it.
+* `{{secret}}` works once per request: in the header `Authorization` or one
+  ending with `Key` or `Token`, or in the first part of the URL's path. Anywhere
+  else (body, query, other headers) it stays plain text, because text there can
+  come from other people or be shown to them.
+* Secrets are kept in RetroShare's encrypted, signed configuration. An agent can
+  list names and hosts, but not read or set secrets. Versions of Lua4RS without
+  this feature drop them when they save the configuration.
+
+What this does not prevent: a script with write access can use the service in
+your name, and read session cookies the service returns. If the service repeats
+the token, `[secret:name]` appears instead, but only for the exact value.
+Trusted scripts have full access to the process.
 
 
 Execution and resource limits
@@ -266,6 +298,7 @@ None of these need a running RetroShare, except the MCP smoke test.
 | Sandbox (via the standalone runner) | build `jsonapi-runner`, then `tests/sandbox/run.sh <path-to-lua4rs-jsonapi>` |
 | Approvals and diff | `qmake tests/truststore/truststore.pro && make && ./tst_truststore` |
 | Store | `qmake tests/store/store.pro && make && ./tst_store` |
+| Secrets (rules, storage) | `qmake tests/secrets/secrets.pro && make && ./tst_secrets` |
 | `http.get`, `http.post`, `http.request` (arguments, requests to a local server) | `qmake tests/http/http.pro && make && ./tst_http` |
 | Triggers (timer schedule across saves) | `qmake tests/triggers/triggers.pro && make && ./tst_triggers` |
 | Per-script environments | `qmake tests/env/env.pro && make && ./tst_env` (add `LUA_VERSION=5.5` to test 5.5) |
