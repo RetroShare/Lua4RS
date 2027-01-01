@@ -80,7 +80,7 @@
       <item>
        <widget class="QLabel" name="l_secretsHint">
         <property name="text">
-         <string>Tokens for web services that scripts use with http.get, http.post and http.request. Every script with the access level Write or Trusted can use them, for example to send messages with your bot, but Write scripts and coding agents cannot read the token. Trusted scripts can do everything RetroShare can.</string>
+         <string>Tokens for web services that scripts use with http.get, http.post and http.request. Every script with the access level Write or Trusted can use them, for example to send messages with your bot, but they do not get the token itself, and neither do coding agents. Only if a service repeats the token in an unusual form in its answer could a script see it. Trusted scripts can do everything RetroShare can.</string>
         </property>
         <property name="wordWrap">
          <bool>true</bool>

@@ -31,6 +31,9 @@ public:
     static const int kMaxName = 64;
     static const int kMinValue = 8;    // shorter ones would be cut out of ordinary answers
     static const int kMaxValue = 4000;
+    // All together must fit into one config item: RetroShare saves larger ones
+    // (over 262143 bytes), but drops them when it loads them.
+    static const int kMaxSecrets = 30;
 
     struct Info // what may be shown
     {
@@ -40,7 +43,7 @@ public:
     };
     std::vector<Info> list() const; // by name
 
-    enum class Error { None, Name, Host, Value };
+    enum class Error { None, Name, Host, Value, TooMany };
     // Creates or replaces a secret. host: "ntfy.sh", "host:8443", or the https URL.
     Error set(const QString& name, const QString& host, const QString& value);
     bool remove(const QString& name);

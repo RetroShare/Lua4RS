@@ -72,5 +72,9 @@ void SecretDialog::accept()
                         .arg(LuaSecrets::kMinValue).arg(LuaSecrets::kMaxValue));
         _value->setFocus();
         return;
+    case LuaSecrets::Error::TooMany:
+        _error->setText(tr("There are already %1 secrets, more are not possible. Delete one you no longer need.")
+                        .arg(LuaSecrets::kMaxSecrets));
+        return;
     }
 }

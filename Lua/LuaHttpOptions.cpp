@@ -290,10 +290,20 @@ bool luaHttpApplySecret(LuaHttpOptions& options, const LuaSecret& secret, QStrin
 
 void luaHttpRedact(LuaHttpResponse& response, const LuaSecret& secret)
 {
-    const QString shown = "[secret:" + secret.name + "]";
-    response.error.replace(QString::fromLatin1(secret.value), shown);
-    response.body.replace(secret.value, shown.toLatin1());
-    for(auto& header : response.headers) header.second.replace(secret.value, shown.toLatin1());
+    const QByteArray shown = "[secret:" + secret.name.toLatin1() + "]";
+    QByteArray json = secret.value;
+    json.replace("\\", "\\\\").replace("\"", "\\\"");
+    QByteArray jsonSlash = json; // as PHP writes it
+    jsonSlash.replace("/", "\\/");
+    QList<QByteArray> forms;
+    for(const QByteArray& form : { secret.value, json, jsonSlash, secret.value.toPercentEncoding() })
+        if(!forms.contains(form)) forms.append(form);
+    for(const QByteArray& form : forms)
+    {
+        response.error.replace(QString::fromLatin1(form), QString::fromLatin1(shown));
+        response.body.replace(form, shown);
+        for(auto& header : response.headers) header.second.replace(form, shown);
+    }
 }
 
 bool luaHttpPrepare(const LuaHttpOptions& options, QNetworkRequest& request, QString& error, const QString& scheme)

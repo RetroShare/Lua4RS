@@ -264,7 +264,8 @@ http.request{ method = "POST", url = "https://api.telegram.org/bot{{secret}}/sen
 
 What this does not prevent: a script with write access can use the service in
 your name, and read session cookies the service returns. If the service repeats
-the token, `[secret:name]` appears instead, but only for the exact value.
+the token, `[secret:name]` appears instead, but not for every encoding (plain, JSON
+and percent-encoded only).
 Trusted scripts have full access to the process.
 
 

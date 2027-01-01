@@ -30,10 +30,13 @@ p3Lua4RS::p3Lua4RS() :
 {
     _secondsToStarUpEvent = 15; // RetroShare needs a while to load identities, lobbies, ...
 
-    // Script approvals live in this (signed + encrypted) config.
-    _luaCore->trustStore().setChangedCallback([this]() { IndicateConfigChanged(); });
-    _luaCore->mcpSettings().setChangedCallback([this]() { IndicateConfigChanged(); });
-    _luaCore->secrets().setChangedCallback([this]() { IndicateConfigChanged(); });
+    // Script approvals live in this (signed + encrypted) config. By default it
+    // is only saved when RetroShare closes: after a crash, a withdrawn approval
+    // or a replaced token would be valid again.
+    const auto saveNow = [this]() { IndicateConfigChanged(RsConfigMgr::CheckPriority::SAVE_NOW); };
+    _luaCore->trustStore().setChangedCallback(saveNow);
+    _luaCore->mcpSettings().setChangedCallback(saveNow);
+    _luaCore->secrets().setChangedCallback(saveNow);
     _luaCore->notifications().setChangedCallback([this]() { IndicateConfigChanged(); });
 #ifdef LUA4RS_MCP
     _mcp = new McpServer(_luaCore->mcpSettings(), createLua4RSProtocol(_luaCore));
@@ -103,17 +106,20 @@ bool p3Lua4RS::saveList(bool& cleanup, std::list<RsItem*>& lst)
 
     auto keyValues = _luaCore->trustStore().toKeyValues();
     for(const auto& kv : _luaCore->mcpSettings().toKeyValues()) keyValues.push_back(kv);
-    for(const auto& kv : _luaCore->secrets().toKeyValues()) keyValues.push_back(kv);
     for(const auto& kv : _luaCore->notifications().toKeyValues()) keyValues.push_back(kv);
-    for(const auto& kv : keyValues)
-    {
-        RsTlvKeyValue entry;
-        entry.key = kv.first;
-        entry.value = kv.second;
-        vitem->tlvkvs.pairs.push_back(entry);
-    }
+    for(const auto& kv : keyValues) vitem->tlvkvs.pairs.push_back(RsTlvKeyValue(kv.first, kv.second));
 
     lst.push_back(vitem);
+
+    // In an item of their own: an item that gets too large is dropped when it
+    // is loaded, and the approvals must not go with it.
+    const auto secrets = _luaCore->secrets().toKeyValues();
+    if(!secrets.empty())
+    {
+        RsConfigKeyValueSet *secretItem = new RsConfigKeyValueSet;
+        for(const auto& kv : secrets) secretItem->tlvkvs.pairs.push_back(RsTlvKeyValue(kv.first, kv.second));
+        lst.push_back(secretItem);
+    }
 
     return true;
 }

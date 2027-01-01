@@ -80,6 +80,22 @@ int main(int argc, char** argv)
     changes = 0;
     CHECK(secrets.remove("ntfy") && !secrets.remove("ntfy") && changes == 1 && !secrets.find("ntfy", s));
 
+    {   // the limit: the largest ones together still load (RsSerialiser::MAX_SERIAL_SIZE)
+        LuaSecrets full;
+        const QString value(LuaSecrets::kMaxValue, '"'); // twice as long in JSON
+        const QString host = QString(60, 'a') + '.' + QString(60, 'b') + '.' + QString(60, 'c') + '.' + QString(60, 'd') + ".example:65535";
+        for(int i = 0; i < LuaSecrets::kMaxSecrets; ++i)
+            CHECK(full.set(QString::number(i).rightJustified(LuaSecrets::kMaxName, 'n'), host, value) == Error::None);
+        const QString first = QString::number(0).rightJustified(LuaSecrets::kMaxName, 'n');
+        CHECK(full.set("one-more", "a.b", "12345678") == Error::TooMany && !full.contains("one-more"));
+        CHECK(full.set(first, host, value) == Error::None); // replacing still works
+        size_t size = 100;
+        for(const auto& kv : full.toKeyValues()) size += kv.first.size() + kv.second.size() + 100; // headers of RetroShare
+        CHECK(size < 262143);
+        CHECK(full.remove(first) && full.set("one-more", "a.b", "12345678") == Error::None);
+    }
+    CHECK(LuaSecrets::parseHost(QString(300, 'a')).isEmpty());
+
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

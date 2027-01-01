@@ -42,7 +42,7 @@ QString LuaSecrets::parseHost(const QString& text)
     if(!host.contains("://")) host.prepend("https://");
     const QUrl url(host, QUrl::StrictMode);
     if(!url.isValid() || url.scheme() != "https" || !url.userInfo().isEmpty() || url.hasQuery() ||
-       url.hasFragment() || (!url.path().isEmpty() && url.path() != "/") || url.port(443) < 1)
+       url.hasFragment() || url.host(QUrl::FullyEncoded).size() > 253 || (!url.path().isEmpty() && url.path() != "/") || url.port(443) < 1)
         return QString();
     return hostOf(url);
 }
@@ -68,6 +68,7 @@ LuaSecrets::Error LuaSecrets::set(const QString& name, const QString& host, cons
     if(!validValue(value)) return Error::Value;
     {
         std::lock_guard<std::mutex> lock(_mutex);
+        if(!_entries.count(name) && int(_entries.size()) >= kMaxSecrets) return Error::TooMany;
         _entries[name] = { parsed, value.toLatin1(), QDateTime::currentDateTimeUtc() };
     }
     notifyChanged();

@@ -333,6 +333,11 @@ int main(int argc, char** argv)
         luaHttpRedact(r, secret);
         CHECK(r.error == "could not open https://a.b/[secret:svc]/");
 
+        const LuaSecret odd{ "odd", "a.b:443", "ab/c\"d+e\\f=" };
+        r.body = "ab/c\"d+e\\f= | ab/c\\\"d+e\\\\f= | ab\\/c\\\"d+e\\\\f= | ab%2Fc%22d%2Be%5Cf%3D";
+        luaHttpRedact(r, odd);
+        CHECK(r.body == "[secret:odd] | [secret:odd] | [secret:odd] | [secret:odd]");
+
         LuaHttpOptions moved; // never on to another host, whatever the header
         moved.url = server.url("/moved");
         moved.headers.append(qMakePair(QByteArray("X-Gotify-Key"), QByteArray("{{secret}}")));

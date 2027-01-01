@@ -26,8 +26,9 @@ struct LuaHttpOptions
     QByteArray body;
     QByteArray bodyType;       // Content-Type unless the script sets one; empty: no body given
     QByteArray secret;         // name of the secret to put in for {{secret}}; empty: none
-    // Cookie, a header for credentials (Authorization, ...Key, ...Token) or a secret: redirects must stay on the same origin, else
-    // Qt would send them on to another host.
+    // Cookie, a header for credentials (Authorization, ...Key, ...Token)
+    // or a secret: redirects must stay on the same origin, else Qt would send
+    // them on to another host.
     bool sameOriginRedirects = false;
 
     bool hasHeader(const QByteArray& name) const; // case-insensitive
@@ -59,8 +60,8 @@ bool luaHttpRequestTable(lua_State* L, int index, LuaHttpOptions& options, QStri
 bool luaHttpApplySecret(LuaHttpOptions& options, const LuaSecret& secret, QString& error);
 
 // Replaces the value in the answer and error text by [secret:name], in case the
-// service repeats it. Helps against accidents only, a script could still get
-// another encoding of it.
+// service repeats it: as it is, escaped as in JSON, or percent-encoded. Helps
+// against accidents only, there are other encodings (HTML, Base64).
 void luaHttpRedact(LuaHttpResponse& response, const LuaSecret& secret);
 
 // Checks the URL and fills the request: headers, cookies, redirects. https
