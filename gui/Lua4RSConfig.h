@@ -24,6 +24,11 @@ public:
     QString helpText() const override;
 
 private:
+    void loadSecrets();
+    QString selectedSecret() const; // empty: none
+    void editSecret(const QString& name); // empty: a new one
+    void deleteSecret();
+
     Ui::Lua4RSConfig *ui;
 };
 

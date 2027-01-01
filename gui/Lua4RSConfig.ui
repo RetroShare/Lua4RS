@@ -72,6 +72,85 @@
     </widget>
    </item>
    <item>
+    <widget class="QGroupBox" name="gb_secrets">
+     <property name="title">
+      <string>Secrets</string>
+     </property>
+     <layout class="QVBoxLayout" name="secretsLayout">
+      <item>
+       <widget class="QLabel" name="l_secretsHint">
+        <property name="text">
+         <string>Tokens for web services that scripts use with http.get, http.post and http.request. Every script with the access level Write or Trusted can use them, for example to send messages with your bot, but they do not get the token itself, and neither do coding agents. Only if a service repeats the token in an unusual form in its answer could a script see it. Trusted scripts can do everything RetroShare can.</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QTableWidget" name="tw_secrets">
+        <property name="editTriggers">
+         <set>QAbstractItemView::NoEditTriggers</set>
+        </property>
+        <property name="selectionMode">
+         <enum>QAbstractItemView::SingleSelection</enum>
+        </property>
+        <property name="selectionBehavior">
+         <enum>QAbstractItemView::SelectRows</enum>
+        </property>
+        <column>
+         <property name="text">
+          <string>Name</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Host</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Set on</string>
+         </property>
+        </column>
+       </widget>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="secretsButtons">
+        <item>
+         <widget class="QPushButton" name="pb_secretAdd">
+          <property name="text">
+           <string>Add…</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="pb_secretReplace">
+          <property name="text">
+           <string>Replace…</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="pb_secretDelete">
+          <property name="text">
+           <string>Delete</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="secretsSpacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+         </spacer>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
     <widget class="QLabel" name="l_elsewhere">
      <property name="text">
       <string>Everything else is set in the Lua4RS window: triggers per script in the Automation tab, access levels with Approve…, and the endpoint for coding agents in the MCP tab.</string>

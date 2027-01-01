@@ -8,8 +8,11 @@
 #include <lua.hpp>
 
 #include "LuaJsonApi.h"
+#include "LuaSecrets.h"
 
 namespace {
+const QByteArray kPlaceholder = "{{secret}}";
+
 // RFC 9110 token: what a header name may consist of.
 bool tokenChar(unsigned char c)
 {
@@ -30,6 +33,13 @@ bool reservedName(const QByteArray& lower)
     for(const char* name : names)
         if(lower == name) return true;
     return lower.startsWith("proxy-");
+}
+
+// Headers made for credentials: services do not show their content to others.
+bool credentialHeader(const QByteArray& name)
+{
+    const QByteArray lower = name.toLower();
+    return lower == "authorization" || lower.endsWith("key") || lower.endsWith("token");
 }
 
 // For error texts: the name itself if it is printable, else nothing.
@@ -97,7 +107,7 @@ bool readHeaders(lua_State* L, int table, LuaHttpOptions& options, QString& erro
         if(!error.isEmpty()) { lua_pop(L, 1); return false; }
 
         seen.append(lower);
-        if(lower == "authorization" || lower == "cookie") options.sameOriginRedirects = true;
+        if(credentialHeader(lower) || lower == "cookie") options.sameOriginRedirects = true;
         options.headers.append({name, value.trimmed()});
     }
     return true;
@@ -152,13 +162,31 @@ bool stringField(lua_State* L, const char* name, QByteArray& value, QString& err
     value = QByteArray(data, int(length));
     return true;
 }
+
+bool secretField(lua_State* L, LuaHttpOptions& options, QString& error)
+{
+    if(!stringField(L, "secret", options.secret, error)) return false;
+    if(options.secret.isEmpty()) error = "secret must not be empty";
+    options.sameOriginRedirects = true;
+    return error.isEmpty();
+}
+
+// Unreserved characters and ":" mean the same in every part of a path.
+bool plainInPath(const QByteArray& value)
+{
+    for(unsigned char c : value)
+        if(!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || std::strchr("-._~:", c)))
+            return false;
+    return true;
+}
 }
 
 bool luaHttpOptions(lua_State* L, int index, LuaHttpOptions& options, QString& error)
 {
     if(lua_isnoneornil(L, index)) return true;
     if(!lua_istable(L, index)) { error = "options table expected, e.g. {headers = {...}}"; return false; }
-    return readTable(L, index, "headers", error, [&](const QByteArray& key, bool& known) {
+    return readTable(L, index, "headers, secret", error, [&](const QByteArray& key, bool& known) {
+        if(key == "secret") return secretField(L, options, error);
         known = key == "headers";
         return known && headersField(L, options, error);
     });
@@ -186,11 +214,12 @@ bool luaHttpRequestTable(lua_State* L, int index, LuaHttpOptions& options, QStri
 {
     if(!lua_istable(L, index))
     { error = "table expected, e.g. {method = \"POST\", url = \"https://...\", body = \"...\"}"; return false; }
-    const bool ok = readTable(L, index, "url, method, headers, body", error, [&](const QByteArray& key, bool& known) {
+    const bool ok = readTable(L, index, "url, method, headers, body, secret", error, [&](const QByteArray& key, bool& known) {
         if(key == "url") return stringField(L, "url", options.url, error);
         if(key == "method") return stringField(L, "method", options.method, error);
         if(key == "headers") return headersField(L, options, error);
         if(key == "body") return luaHttpBody(L, -1, options, error);
+        if(key == "secret") return secretField(L, options, error);
         known = false;
         return false;
     });
@@ -203,6 +232,78 @@ bool luaHttpRequestTable(lua_State* L, int index, LuaHttpOptions& options, QStri
     else if(!supported) error = "method must be GET, HEAD, POST, PUT, PATCH or DELETE";
     else if(options.followsRedirects() && !options.bodyType.isEmpty()) error = "GET and HEAD requests have no body";
     return error.isEmpty();
+}
+
+bool luaHttpApplySecret(LuaHttpOptions& options, const LuaSecret& secret, QString& error)
+{
+    // First segment of the path, on the text: braces are no valid URL.
+    const int scheme = options.url.indexOf("://");
+    int from = scheme < 0 ? int(options.url.size()) : scheme + 3;
+    while(from < options.url.size() && !std::strchr("/?#", options.url[from])) ++from;
+    int to = from;
+    if(from < options.url.size() && options.url[from] == '/')
+        for(++to; to < options.url.size() && !std::strchr("/?#", options.url[to]); ) ++to;
+    const QByteArray segment = options.url.mid(from, to - from);
+
+    int count = int(segment.count(kPlaceholder));
+    const bool inUrl = count > 0;
+    for(const auto& header : options.headers)
+        if(credentialHeader(header.first)) count += int(header.second.count(kPlaceholder));
+    if(count != 1)
+    {
+        error = count ? "{{secret}} must occur only once in the request"
+                      : "{{secret}} is missing: with the option secret it must be in the header Authorization or one "
+                        "ending with Key or Token, or in the first part of the URL's path";
+        return false;
+    }
+    if(inUrl && !plainInPath(secret.value))
+    {
+        error = "the secret '" + secret.name + "' has characters that are not allowed in a URL";
+        return false;
+    }
+
+    LuaHttpOptions result = options;
+    if(inUrl)
+    {
+        QByteArray filled = segment;
+        result.url.replace(from, to - from, filled.replace(kPlaceholder, secret.value));
+    }
+    for(auto& header : result.headers)
+    {
+        if(!credentialHeader(header.first)) continue;
+        header.second.replace(kPlaceholder, secret.value);
+        if(header.second.size() > LuaHttpOptions::kMaxValueLength)
+        { error = "header" + quoted(header.first) + " is longer than 4096 bytes"; return false; }
+    }
+    // The finished URL, as luaHttpPrepare will read it.
+    const QUrl url(QString::fromUtf8(result.url.constData(), result.url.size()), QUrl::StrictMode);
+    if(!url.isValid() || LuaSecrets::hostOf(url) != secret.host)
+    {
+        error = url.isValid() ? "the secret '" + secret.name + "' may only be sent to " + secret.host
+                              : QString("expects an https:// URL without credentials");
+        return false;
+    }
+    result.sameOriginRedirects = true;
+    options = result;
+    return true;
+}
+
+void luaHttpRedact(LuaHttpResponse& response, const LuaSecret& secret)
+{
+    const QByteArray shown = "[secret:" + secret.name.toLatin1() + "]";
+    QByteArray json = secret.value;
+    json.replace("\\", "\\\\").replace("\"", "\\\"");
+    QByteArray jsonSlash = json; // as PHP writes it
+    jsonSlash.replace("/", "\\/");
+    QList<QByteArray> forms;
+    for(const QByteArray& form : { secret.value, json, jsonSlash, secret.value.toPercentEncoding() })
+        if(!forms.contains(form)) forms.append(form);
+    for(const QByteArray& form : forms)
+    {
+        response.error.replace(QString::fromLatin1(form), QString::fromLatin1(shown));
+        response.body.replace(form, shown);
+        for(auto& header : response.headers) header.second.replace(form, shown);
+    }
 }
 
 bool luaHttpPrepare(const LuaHttpOptions& options, QNetworkRequest& request, QString& error, const QString& scheme)

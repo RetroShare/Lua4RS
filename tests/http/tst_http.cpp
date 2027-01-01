@@ -17,6 +17,7 @@
 
 #include "LuaHttpOptions.h"
 #include "LuaJsonApi.h"
+#include "LuaSecrets.h"
 
 namespace {
 int failures = 0;
@@ -182,6 +183,8 @@ int main(int argc, char** argv)
 
     // credentials: redirects only to the same origin
     CHECK(parse(L, "{headers = {Authorization = 'Bearer abc'}}", &o).isEmpty() && o.sameOriginRedirects);
+    for(const char* name : {"X-Gotify-Key", "private-token"})
+        check(parse(L, (QByteArray("{headers = {['") + name + "'] = 'x'}}").constData(), &o).isEmpty() && o.sameOriginRedirects, name, __LINE__);
     CHECK(parse(L, "{headers = {cookie = 'a=1'}}", &o).isEmpty() && o.sameOriginRedirects);
 
     // header injection and invalid names
@@ -252,10 +255,96 @@ int main(int argc, char** argv)
     CHECK(parseRequest(L, "{method = 'GET'}").contains("url is missing"));
     CHECK(parseRequest(L, "{url = 5}").contains("url must be a string"));
     CHECK(parseRequest(L, "{url = 'x', method = true}").contains("method must be a string"));
-    CHECK(parseRequest(L, "{url = 'x', timeout = 5}").contains("unknown option (known: url, method, headers, body)"));
+    CHECK(parseRequest(L, "{url = 'x', timeout = 5}").contains("unknown option (known: url, method, headers, body, secret)"));
     CHECK(parseRequest(L, "{'https://a.b/'}").contains("unknown option"));
     CHECK(parseRequest(L, "{url = 'x', headers = {Host = 'y'}}").contains("cannot be set"));
     CHECK(parseRequest(L, "'https://a.b/'").contains("table expected"));
+
+    // secret: a name, and redirects only to the same origin
+    CHECK(parse(L, "{secret = 'ntfy'}", &o).isEmpty() && o.secret == "ntfy" && o.sameOriginRedirects);
+    CHECK(parseRequest(L, "{url = 'x', secret = 'ntfy'}", &o).isEmpty() && o.secret == "ntfy" && o.sameOriginRedirects);
+    CHECK(parse(L, "{secret = ''}").contains("must not be empty"));
+    CHECK(parse(L, "{secret = 5}").contains("secret must be a string"));
+    CHECK(parseRequest(L, "{url = 'x', secret = {}}").contains("secret must be a string"));
+
+    {   // where the placeholder counts
+        const LuaSecret secret{ "bot", "a.b:443", "123:ABC-def" };
+        auto apply = [&secret](const QByteArray& url, const QList<QPair<QByteArray, QByteArray>>& headers, LuaHttpOptions* out = nullptr) {
+            LuaHttpOptions options;
+            options.url = url;
+            options.headers = headers;
+            const LuaHttpOptions before = options;
+            QString error;
+            const bool ok = luaHttpApplySecret(options, secret, error);
+            check(ok == error.isEmpty(), "error text exactly on failure", __LINE__);
+            check(!error.contains(QString::fromLatin1(secret.value)), "value not in the error", __LINE__);
+            check(ok || (options.url == before.url && options.headers == before.headers), "unchanged on failure", __LINE__);
+            if(out) *out = options;
+            return error;
+        };
+        const QByteArray p = "{{secret}}";
+        for(const char* name : {"Authorization", "AUTHORIZATION", "X-Gotify-Key", "Private-Token", "apikey"})
+            check(apply("https://a.b/x", {{name, "Bearer " + p}}, &o).isEmpty() && o.headers[0].second == "Bearer 123:ABC-def" && o.sameOriginRedirects, name, __LINE__);
+        for(const char* url : {"https://a.b/bot{{secret}}/send?x=1", "https://a.b/{{secret}}", "https://a.b/{{secret}}?x=1", "https://A.b:443/bot{{secret}}#f"})
+            check(apply(url, {}, &o).isEmpty() && o.url == QByteArray(url).replace(p, secret.value), url, __LINE__);
+        // other places stay as they are, and do not count
+        CHECK(apply("https://a.b/x", {{"Title", p}, {"Authorization", p}}, &o).isEmpty() && header(o, "Title") == p);
+        CHECK(apply("https://a.b/x", {{"Title", p}}).contains("is missing"));
+        for(const char* url : {"https://a.b/x/{{secret}}", "https://a.b/x?text={{secret}}", "https://a.b?text=/{{secret}}", "https://a.b/#{{secret}}",
+                               "https://{{secret}}.a.b/", "https://{{secret}}/", "https://a.b//{{secret}}", "{{secret}}", ""})
+            check(apply(url, {}).contains("is missing"), url, __LINE__);
+        CHECK(apply("https://a.b/x", {}).contains("is missing"));
+        CHECK(apply("https://a.b/{{secret}}{{secret}}", {}).contains("only once"));
+        CHECK(apply("https://a.b/{{secret}}", {{"Authorization", p}}).contains("only once"));
+        // the host of the secret only
+        for(const char* url : {"https://evil.example/", "https://a.b:8443/", "https://a.b.evil.example/", "https://x.a.b/", "https://a.b@evil.example/"})
+            check(apply(url, {{"Authorization", p}}).contains("may only be sent to a.b:443"), url, __LINE__);
+        CHECK(apply("https://a b/", {{"Authorization", p}}).contains("expects an https:// URL"));
+        CHECK(apply("https://a.b/", {{"Authorization", QByteArray(4090, 'x') + p}}).contains("longer than 4096"));
+        // a value that would change the URL
+        const LuaSecret slash{ "s", "a.b:443", "abc/../def?x" };
+        LuaHttpOptions options;
+        QString error;
+        options.url = "https://a.b/{{secret}}";
+        CHECK(!luaHttpApplySecret(options, slash, error) && error.contains("not allowed in a URL"));
+    }
+
+    {   // secrets on the wire
+        QByteArray seen;
+        Server target([](const QByteArray&) { return reply("200 OK", "target"); });
+        Server server([&](const QByteArray& request) {
+            seen = request;
+            if(request.contains("/moved")) return reply("302 Found", "", "Location: " + target.url("/t") + "\r\n");
+            return reply("200 OK", "got tok-12345678.", "X-Echo: tok-12345678\r\n");
+        });
+        const LuaSecret secret{ "svc", LuaSecrets::hostOf(QUrl(server.url("/"))), "tok-12345678" };
+        LuaHttpOptions options;
+        QString error;
+        options.method = "POST";
+        options.url = server.url("/bot{{secret}}/send?text=%7B%7Bsecret%7D%7D");
+        options.body = "text {{secret}}";
+        options.bodyType = "text/plain";
+        CHECK(luaHttpApplySecret(options, secret, error));
+        LuaHttpResponse r = send(options);
+        CHECK(seen.startsWith("POST /bottok-12345678/send?text=%7B%7Bsecret%7D%7D HTTP/1.1\r\n") && seen.endsWith("\r\n\r\ntext {{secret}}"));
+        luaHttpRedact(r, secret);
+        CHECK(r.body == "got [secret:svc]." && header(r, "x-echo") == "[secret:svc]");
+        r.error = "could not open https://a.b/tok-12345678/";
+        luaHttpRedact(r, secret);
+        CHECK(r.error == "could not open https://a.b/[secret:svc]/");
+
+        const LuaSecret odd{ "odd", "a.b:443", "ab/c\"d+e\\f=" };
+        r.body = "ab/c\"d+e\\f= | ab/c\\\"d+e\\\\f= | ab\\/c\\\"d+e\\\\f= | ab%2Fc%22d%2Be%5Cf%3D";
+        luaHttpRedact(r, odd);
+        CHECK(r.body == "[secret:odd] | [secret:odd] | [secret:odd] | [secret:odd]");
+
+        LuaHttpOptions moved; // never on to another host, whatever the header
+        moved.url = server.url("/moved");
+        moved.headers.append(qMakePair(QByteArray("X-Gotify-Key"), QByteArray("{{secret}}")));
+        CHECK(luaHttpApplySecret(moved, secret, error));
+        r = send(moved);
+        CHECK(seen.toLower().contains("x-gotify-key: tok-12345678\r\n") && !r.error.isEmpty() && target.requests == 0);
+    }
 
     // URLs: https only
     CHECK(urlError("https://example.org/a?b=c").isEmpty());

@@ -7,6 +7,7 @@
 #include "LuaCore.h"
 #include "LuaHttpOptions.h"
 #include "LuaJsonApi.h"
+#include "LuaSecrets.h"
 #include "LuaToRS.h"
 
 extern "C" {
@@ -41,9 +42,23 @@ bool httpProxy(QNetworkProxy& proxy, bool& useProxy, QString& error)
 
 // Sends the request of the function named label. Connection and cookies are kept
 // for the rest of this run only.
-LuaHttpResponse httpSend(const LuaHttpOptions& options, const QString& label)
+LuaHttpResponse httpSend(LuaHttpOptions options, const QString& label)
 {
     LuaHttpResponse response;
+    LuaSecret secret;
+    if(!options.secret.isEmpty())
+    {
+        const QString name = QString::fromUtf8(options.secret.constData(), options.secret.size());
+        if(!LuaSecrets::validName(name)) response.error = "secret is not a valid name";
+        else if(!L4R::L4RConfig->getCore()->secrets().find(name, secret))
+            response.error = "no secret named '" + name + "': the user can add it in RetroShare's settings, page Lua4RS";
+        else luaHttpApplySecret(options, secret, response.error);
+        if(!response.error.isEmpty())
+        {
+            response.error = label + ": " + response.error;
+            return response;
+        }
+    }
     QNetworkRequest request;
     QNetworkProxy proxy;
     bool useProxy = false;
@@ -58,8 +73,9 @@ LuaHttpResponse httpSend(const LuaHttpOptions& options, const QString& label)
     {
         if(!options.followsRedirects()) response.error += "; redirects are only followed for GET and HEAD";
         else if(options.sameOriginRedirects)
-            response.error += "; with an Authorization or Cookie header, redirects to another host are not followed";
+            response.error += "; with a secret or a header for credentials (Authorization, Cookie, ...Key, ...Token), redirects to another host are not followed";
     }
+    if(!options.secret.isEmpty()) luaHttpRedact(response, secret);
     return response;
 }
 
@@ -91,7 +107,7 @@ int pushHttpBody(lua_State* L, const LuaHttpResponse& response)
 // Argument errors are raised outside the blocks: no C++ objects alive then (see ARCHITECTURE.md).
 extern "C" {
 
-    // http.get("https://..." [, {headers = {...}}]) -> body, nil, status or nil, error, status
+    // http.get("https://..." [, {headers = {...}, secret = "name"}]) -> body, nil, status or nil, error, status
     int http_get(lua_State* L)
     {
         size_t length = 0;
@@ -106,7 +122,7 @@ extern "C" {
         return luaL_argerror(L, 2, lua_tostring(L, -1));
     }
 
-    // http.post("https://...", body [, {headers = {...}}]) -> like http.get
+    // http.post("https://...", body [, {headers = {...}, secret = "name"}]) -> like http.get
     int http_post(lua_State* L)
     {
         size_t length = 0;
@@ -127,7 +143,7 @@ extern "C" {
         return luaL_argerror(L, wrong, lua_tostring(L, -1));
     }
 
-    // http.request({url = "https://...", method = "PUT", headers = {...}, body = ...})
+    // http.request({url = "https://...", method = "PUT", headers = {...}, body = ..., secret = "name"})
     //   -> {ok = , status = , headers = {}, body = } for every answer of the server,
     //      or nil, error, status if there is no complete one
     int http_request(lua_State* L)
