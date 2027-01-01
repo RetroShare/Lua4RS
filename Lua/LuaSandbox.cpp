@@ -132,6 +132,10 @@ int guardedBinding(lua_State* L)
     if(!luaTrustAllows(trust, access))
         return luaL_error(L, "%s: %s access denied (script runs as %s; needs sandbox-write or trusted)",
                           lua_tostring(L, lua_upvalueindex(3)), luaAccessName(access), luaTrustName(trust));
+    // The hook only looks at the clock every few thousand instructions: a loop
+    // around a slow binding would run far beyond the limit before it does.
+    if(LuaExecutionGuard::expired())
+        return luaL_error(L, "%s", LuaExecutionGuard::expiredMessage());
     // Call the binding directly, in this frame, not via lua_call: then Lua
     // knows the name the script used, and argument errors read "bad argument
     // #1 to 'getPermissions'" instead of "to '?'". Bindings must therefore not
